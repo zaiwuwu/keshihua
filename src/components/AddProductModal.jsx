@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ImageUpload from './ImageUpload';
+import { isNegativeNumber } from '../utils/numeric';
 
 const emptyProduct = {
   category: '',
@@ -16,7 +17,6 @@ const emptyProduct = {
 };
 
 const fields = [
-  { key: 'category', label: '产品分类', type: 'text' },
   { key: 'name', label: '名称', type: 'text' },
   { key: 'capacityMl', label: '容量 (ml)', type: 'number' },
   { key: 'spec', label: '规格/套', type: 'text' },
@@ -29,16 +29,26 @@ const fields = [
   { key: 'factoryPrice', label: '出厂价格', type: 'number' },
 ];
 
-export default function AddProductModal({ onSave, onClose }) {
+const NUMERIC_KEYS = new Set([
+  'capacityMl', 'weightGrams', 'packLength', 'packWidth', 'packHeight',
+  'materialPrice', 'factoryPrice',
+]);
+
+const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0);
+
+export default function AddProductModal({ onSave, onClose, categories = [] }) {
   const [form, setForm] = useState({ ...emptyProduct });
+  const [customCategory, setCustomCategory] = useState(false);
 
   const handleChange = (key, value) => {
+    // 产品数字信息不允许为负数：负数一律归零
+    if (NUMERIC_KEYS.has(key) && isNegativeNumber(value)) value = '0';
     setForm((prev) => {
       const updated = { ...prev, [key]: value };
       if (key === 'materialPrice' || key === 'spec' || key === 'weightGrams') {
-        const mp = parseFloat(key === 'materialPrice' ? value : updated.materialPrice) || 0;
-        const sp = parseFloat(key === 'spec' ? value : updated.spec) || 0;
-        const wg = parseFloat(key === 'weightGrams' ? value : updated.weightGrams) || 0;
+        const mp = toNonNegative(key === 'materialPrice' ? value : updated.materialPrice);
+        const sp = toNonNegative(key === 'spec' ? value : updated.spec);
+        const wg = toNonNegative(key === 'weightGrams' ? value : updated.weightGrams);
         updated.factoryPrice = parseFloat((mp * sp * wg).toFixed(2));
       }
       return updated;
@@ -47,15 +57,15 @@ export default function AddProductModal({ onSave, onClose }) {
 
   const handleSave = () => {
     if (!form.name.trim()) return;
-    const fp = parseFloat(form.factoryPrice) || 0;
+    const fp = toNonNegative(form.factoryPrice);
     onSave({
       ...form,
-      capacityMl: parseInt(form.capacityMl) || 0,
-      weightGrams: parseFloat(form.weightGrams) || 0,
-      packLength: parseFloat(form.packLength) || 0,
-      packWidth: parseFloat(form.packWidth) || 0,
-      packHeight: parseFloat(form.packHeight) || 0,
-      materialPrice: parseFloat(form.materialPrice) || 0,
+      capacityMl: Math.max(0, parseInt(form.capacityMl, 10) || 0),
+      weightGrams: toNonNegative(form.weightGrams),
+      packLength: toNonNegative(form.packLength),
+      packWidth: toNonNegative(form.packWidth),
+      packHeight: toNonNegative(form.packHeight),
+      materialPrice: toNonNegative(form.materialPrice),
       factoryPrice: fp,
       originalFactoryPrice: fp,
     });
@@ -76,6 +86,51 @@ export default function AddProductModal({ onSave, onClose }) {
             currentImage={form.image}
             onImageChange={(base64) => setForm((prev) => ({ ...prev, image: base64 }))}
           />
+
+          {/* 产品分类：下拉选择已有分类，也可新建 */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">产品分类</label>
+            {customCategory ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={form.category}
+                  onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                  placeholder="输入新分类名称"
+                  className="flex-1 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => { setCustomCategory(false); setForm((prev) => ({ ...prev, category: '' })); }}
+                  className="px-3 py-2 text-xs text-blue-600 bg-blue-50 rounded-lg flex-shrink-0"
+                >
+                  选择已有
+                </button>
+              </div>
+            ) : (
+              <select
+                value={form.category}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') {
+                    setCustomCategory(true);
+                    setForm((prev) => ({ ...prev, category: '' }));
+                  } else {
+                    setForm((prev) => ({ ...prev, category: e.target.value }));
+                  }
+                }}
+                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white"
+                style={{ color: '#1e293b' }}
+              >
+                <option value="">{categories.length === 0 ? '暂无分类，请新建' : '-- 选择分类 --'}</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="__new__">＋ 新建分类</option>
+              </select>
+            )}
+          </div>
+
           {fields.map(({ key, label, type }) => (
             <div key={key}>
               <label className="block text-xs text-gray-500 mb-1">{label}</label>
@@ -83,6 +138,8 @@ export default function AddProductModal({ onSave, onClose }) {
                 type={type}
                 value={form[key] ?? ''}
                 step={type === 'number' ? 'any' : undefined}
+                min={type === 'number' ? '0' : undefined}
+                inputMode={type === 'number' ? 'decimal' : undefined}
                 onChange={(e) => handleChange(key, e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
                 placeholder={label}

@@ -5,6 +5,7 @@ const fields = [
   { key: 'customerName', label: '客户名称', type: 'text' },
   { key: 'contactPerson', label: '联系人', type: 'text' },
   { key: 'customerPhone', label: '客户电话', type: 'tel' },
+  { key: 'address', label: '客户地址', type: 'text' },
   { key: 'paymentTerms', label: '付款方式', type: 'text' },
 ];
 
@@ -15,7 +16,7 @@ const remarkOptions = [
 ];
 
 export default function BusinessInfoForm({ info, onChange }) {
-  const { customers, loadCustomers, addCustomer } = useCustomerStore();
+  const { customers, loadCustomers, saveCustomer } = useCustomerStore();
 
   useEffect(() => { loadCustomers(); }, []);
 
@@ -32,10 +33,11 @@ export default function BusinessInfoForm({ info, onChange }) {
   // 保存为新客户
   const handleSaveCustomer = () => {
     if (!info.customerName?.trim()) { alert('请先填写客户名称'); return; }
-    addCustomer({
+    saveCustomer({
       customerName: info.customerName || '',
       contactPerson: info.contactPerson || '',
       customerPhone: info.customerPhone || '',
+      address: info.address || '',
       paymentTerms: info.paymentTerms || '',
       remarks: info.remarks || '',
     });

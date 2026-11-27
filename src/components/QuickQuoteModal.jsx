@@ -14,13 +14,14 @@ export default function QuickQuoteModal({ onClose }) {
   useEffect(() => { loadProducts(); }, []);
 
   const filtered = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.category.toLowerCase().includes(search.toLowerCase())
+    (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (p.category || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const product = products.find((p) => p.id === selectedId);
   const nMarkup = parseFloat(markup) || 0;
-  const sellPrice = product ? (product.factoryPrice || 0) + nMarkup : 0;
+  const factoryPrice = product ? Number(product.factoryPrice) || 0 : 0;
+  const sellPrice = factoryPrice + nMarkup;
   const total = parseFloat((sellPrice * qty).toFixed(2));
 
   const previewId = 'quick-quote-preview';

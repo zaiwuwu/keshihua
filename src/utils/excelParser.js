@@ -65,6 +65,10 @@ export function mapExcelRows(rawRows) {
   const products = [];
   let lastCategory = '';
 
+  // 产品数字信息不允许为负数：负数统一归零
+  const num = (v) => Math.max(0, parseFloat(v) || 0);
+  const int = (v) => Math.max(0, parseInt(v, 10) || 0);
+
   for (const row of dataRows) {
     // Skip empty rows
     const hasData = row.some(cell => cell !== '' && cell !== undefined);
@@ -77,21 +81,21 @@ export function mapExcelRows(rawRows) {
     const currentCategory = category || lastCategory;
     if (category) lastCategory = category;
 
-    const factoryPrice = parseFloat(getVal(row, ['出厂价格', '出厂价', '出厂单价'])) || 0;
+    const factoryPrice = num(getVal(row, ['出厂价格', '出厂价', '出厂单价']));
 
     const product = {
       category: currentCategory,
       name: name,
-      capacityMl: parseInt(getVal(row, ['容量ml', '容量', 'ml', 'ML'])) || 0,
+      capacityMl: int(getVal(row, ['容量ml', '容量', 'ml', 'ML'])),
       spec: String(getVal(row, ['规格/套', '规格', 'spec'])).trim(),
       boxSize: String(getVal(row, ['箱规尺寸', '箱规', 'boxSize'])).trim(),
-      weightGrams: parseFloat(getVal(row, ['成套克重/克', '成套克重', '克重', 'weight'])) || 0,
-      packLength: parseFloat(getVal(row, ['包装长度', '外箱长', 'packLength', '长度cm'])) || 0,
-      packWidth: parseFloat(getVal(row, ['包装宽度', '外箱宽', 'packWidth', '宽度cm'])) || 0,
-      packHeight: parseFloat(getVal(row, ['包装高度', '外箱高', 'packHeight', '高度cm'])) || 0,
-      pcsPerBox: parseInt(getVal(row, ['每箱套数', 'pcsPerBox', '箱套数'])) || 0,
+      weightGrams: num(getVal(row, ['成套克重/克', '成套克重', '克重', 'weight'])),
+      packLength: num(getVal(row, ['包装长度', '外箱长', 'packLength', '长度cm'])),
+      packWidth: num(getVal(row, ['包装宽度', '外箱宽', 'packWidth', '宽度cm'])),
+      packHeight: num(getVal(row, ['包装高度', '外箱高', 'packHeight', '高度cm'])),
+      pcsPerBox: int(getVal(row, ['每箱套数', 'pcsPerBox', '箱套数'])),
       color: String(getVal(row, ['颜色', 'color'])).trim(),
-      materialPrice: parseFloat(getVal(row, ['当日料价', '料价'])) || 0,
+      materialPrice: num(getVal(row, ['当日料价', '料价'])),
       factoryPrice,
       originalFactoryPrice: factoryPrice,
       updatedAt: new Date().toISOString(),

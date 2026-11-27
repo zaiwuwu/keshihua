@@ -8,7 +8,7 @@ export default function ProductPicker({ products, selectedIds, onToggle, quantit
     <div>
       {products.map((p) => {
         const isSelected = selectedIds.includes(p.id);
-        const qty = quantities[p.id] || 1;
+        const qty = quantities[p.id] ?? 0;
         return (
           <div
             key={p.id}
@@ -58,12 +58,14 @@ export default function ProductPicker({ products, selectedIds, onToggle, quantit
                     <span className="text-xs text-gray-500">数量:</span>
                     <input
                       type="number"
-                      min="1"
+                      inputMode="numeric"
+                      min="0"
+                      step="1"
                       value={qty}
-                      onChange={(e) => onQuantityChange(p.id, parseInt(e.target.value) || 1)}
+                      onChange={(e) => onQuantityChange(p.id, e.target.value)}
                       className="w-20 px-3 py-1 border rounded text-sm"
                     />
-                    <span className="text-xs text-gray-400">套</span>
+                    <span className="text-xs text-gray-400">箱</span>
                   </div>
                 )}
               </div>

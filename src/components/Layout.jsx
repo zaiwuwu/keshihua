@@ -1,13 +1,27 @@
 import { useRef, useCallback, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FileText, Bell, User } from 'lucide-react';
+import { FileText, Bell, User, Users } from 'lucide-react';
 import { App } from '@capacitor/app';
 
 const tabs = [
   { to: '/quotation', icon: FileText, label: '产品' },
+  { to: '/customers', icon: Users, label: '客户' },
   { to: '/messages', icon: Bell, label: '消息' },
   { to: '/profile', icon: User, label: '我的' },
 ];
+
+// 判断触摸是否落在可横向滚动的区域（如分类标签栏），避免横向滑动时误触切换 Tab
+function isInsideHorizontalScroll(el) {
+  let node = el;
+  while (node && node !== document.body) {
+    const { overflowX } = getComputedStyle(node);
+    if ((overflowX === 'auto' || overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
 
 export default function Layout() {
   const location = useLocation();
@@ -39,11 +53,15 @@ export default function Layout() {
   }, []);
 
   const handleTouchStart = useCallback((e) => {
-    touchRef.current = { startX: e.touches[0].clientX, startY: e.touches[0].clientY };
+    touchRef.current = {
+      startX: e.touches[0].clientX,
+      startY: e.touches[0].clientY,
+      inHorizontalScroll: isInsideHorizontalScroll(e.target),
+    };
   }, []);
 
   const handleTouchEnd = useCallback((e) => {
-    const { startX, startY } = touchRef.current;
+    const { startX, startY, inHorizontalScroll } = touchRef.current;
     const endX = e.changedTouches[0].clientX;
     const endY = e.changedTouches[0].clientY;
     const dx = endX - startX;
@@ -51,6 +69,7 @@ export default function Layout() {
 
     if (Math.abs(dx) < Math.abs(dy)) return;
     if (Math.abs(dx) < 60) return;
+    if (inHorizontalScroll) return;
     if (hideTab || currentIndex === -1) return;
 
     if (dx < 0 && currentIndex < tabs.length - 1) {

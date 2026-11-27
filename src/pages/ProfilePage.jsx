@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ChevronRight, Database, Trash2, RefreshCw,
   FileText, Upload, Calculator, MessageSquare, AlertCircle,
-  Package, FileBarChart, History, Settings2, HardDrive,
+  Package, FileBarChart, History, Settings2, HardDrive, Truck,
 } from 'lucide-react';
 import useSettingsStore from '../stores/settingsStore';
 import useProductStore from '../stores/productStore';
@@ -189,7 +189,7 @@ export default function ProfilePage() {
             { icon: History, label: '报价记录', color: '#64748b', action: () => navigate('/records') },
             { icon: FileText, label: '消息待办', color: '#f97316', action: () => navigate('/messages') },
             { icon: Calculator, label: '批量更新', color: '#dc2626', action: () => navigate('/quotation') },
-            { icon: Database, label: '数据备份', color: '#8b5cf6', action: () => alert('请通过系统分享导出数据') },
+            { icon: Database, label: '数据备份', color: '#8b5cf6', action: () => navigate('/profile/backup') },
           ].map(({ icon: Icon, label, color, action }, i) => (
             <button
               key={i}
@@ -276,6 +276,15 @@ export default function ProfilePage() {
             <button onClick={addPreparer} className="px-3 py-1.5 rounded-lg text-sm font-medium text-white" style={{ backgroundColor: '#2563eb' }}>添加</button>
           </div>
         </div>
+
+        {/* 运价设置 */}
+        <MenuRow
+          icon={Truck}
+          label="运价设置"
+          sub="安能零担 / 快递"
+          onClick={() => navigate('/profile/freight')}
+          color="#2563eb"
+        />
 
         {/* 操作日志 */}
         <MenuRow
