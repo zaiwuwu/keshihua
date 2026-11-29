@@ -52,7 +52,7 @@ export default function BusinessInfoForm({ info, onChange }) {
         <select
           onChange={handleSelectCustomer}
           defaultValue=""
-          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
+          className="field"
           style={{ color: '#1e293b' }}
         >
           <option value="">{customers.length === 0 ? '暂无已存客户' : '-- 选择客户 --'}</option>
@@ -70,7 +70,7 @@ export default function BusinessInfoForm({ info, onChange }) {
             type={type}
             value={info[key] || ''}
             onChange={(e) => onChange(key, e.target.value)}
-            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+            className="field"
             placeholder={`请输入${label}`}
           />
         </div>
@@ -79,7 +79,7 @@ export default function BusinessInfoForm({ info, onChange }) {
       {/* 备注：下拉选择 + 自定义输入 */}
       <div>
         <label className="block text-xs text-gray-500 mb-1">备注</label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <select
             value={remarkOptions.includes(info.remarks) ? info.remarks : '__custom__'}
             onChange={(e) => {
@@ -89,8 +89,8 @@ export default function BusinessInfoForm({ info, onChange }) {
                 onChange('remarks', e.target.value);
               }
             }}
-            className="flex-shrink-0 px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
-            style={{ color: '#1e293b', minWidth: '120px' }}
+            className="field"
+            style={{ color: '#1e293b' }}
           >
             <option value="">预设</option>
             {remarkOptions.map((opt) => (
@@ -102,7 +102,7 @@ export default function BusinessInfoForm({ info, onChange }) {
             value={remarkOptions.includes(info.remarks) ? '' : (info.remarks || '')}
             onChange={(e) => onChange('remarks', e.target.value)}
             placeholder="或自定义填写..."
-            className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm"
+            className="field"
           />
         </div>
       </div>
@@ -110,8 +110,7 @@ export default function BusinessInfoForm({ info, onChange }) {
       {/* 保存为客户按钮 */}
       <button
         onClick={handleSaveCustomer}
-        className="w-full py-2 rounded-lg text-sm font-medium border"
-        style={{ color: '#2563eb', borderColor: '#2563eb', backgroundColor: '#ffffff' }}
+        className="w-full h-12 rounded-full text-sm font-semibold bg-blue-50 text-blue-700"
       >
         保存为客户
       </button>

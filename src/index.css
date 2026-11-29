@@ -196,18 +196,18 @@
   --color-sky-900: #0c4a6e;
   --color-sky-950: #082f49;
 
-  /* Blue */
-  --color-blue-50: #eff6ff;
-  --color-blue-100: #dbeafe;
-  --color-blue-200: #bfdbfe;
-  --color-blue-300: #93c5fd;
-  --color-blue-400: #60a5fa;
-  --color-blue-500: #3b82f6;
-  --color-blue-600: #2563eb;
-  --color-blue-700: #1d4ed8;
-  --color-blue-800: #1e40af;
-  --color-blue-900: #1e3a8a;
-  --color-blue-950: #172554;
+  /* Blue → 品牌薄荷绿（参考 StressWatch 风格；全站 blue-* 类名即主题色） */
+  --color-blue-50: #eef8f3;
+  --color-blue-100: #dcf1e6;
+  --color-blue-200: #bce3cf;
+  --color-blue-300: #93d2b3;
+  --color-blue-400: #74c69f;
+  --color-blue-500: #65c295;
+  --color-blue-600: #3fa574;
+  --color-blue-700: #2f8a5f;
+  --color-blue-800: #276f4d;
+  --color-blue-900: #205a3f;
+  --color-blue-950: #113222;
 
   /* Indigo */
   --color-indigo-50: #eef2ff;
@@ -288,6 +288,15 @@
   --color-rose-950: #4c0519;
 }
 
+/* 主题：页面浅灰绿底 + 白色大圆角卡片 */
+:root {
+  --brand: #3fa574;        /* 按钮 / 强调文字 */
+  --brand-soft: #65c295;   /* 装饰 / 图标 */
+  --brand-tint: #eef8f3;   /* 选中底色 */
+  --page-bg: #f2f4f3;
+  --ink: #1f2a26;          /* 标题 */
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;
@@ -295,8 +304,8 @@ html, body, #root {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  background: #f8fafc;
-  color: #1e293b;
+  background: var(--page-bg);
+  color: var(--ink);
   overscroll-behavior: none;
 }
 
@@ -316,8 +325,8 @@ body {
 /* Magic UI 暗色模式下强制亮色主题 */
 @media (prefers-color-scheme: dark) {
   html, body, #root {
-    background: #f8fafc;
-    color: #1e293b;
+    background: var(--page-bg);
+    color: var(--ink);
   }
   input, select, textarea {
     background-color: #ffffff;
@@ -328,3 +337,44 @@ body {
 input, select, textarea, button {
   font-size: 16px;
 }
+
+/* 移动端触控：去掉双击缩放延迟 */
+button, a, [role="button"], input, select, label {
+  touch-action: manipulation;
+}
+
+/* 横向滚动的分类标签隐藏滚动条 */
+.scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* 去掉 type=search 自带的清除按钮样式差异 */
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* 输入框：浅灰填充、无描边感，聚焦时品牌色描边 */
+.field {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: #f4f6f5;
+  font-size: 16px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .15s, background .15s;
+}
+.field:focus { border-color: var(--brand-soft); background: #ffffff; }
+.field::placeholder { color: #a3aaa7; }
+
+/* 白色大圆角卡片 */
+.card { background: #ffffff; border-radius: 20px; }
+
+/* 主按钮：胶囊形品牌色 */
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 48px; padding: 0 22px; border-radius: 9999px;
+  background: var(--brand); color: #ffffff; font-weight: 600; font-size: 16px;
+  transition: opacity .15s, transform .1s;
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: .45; }

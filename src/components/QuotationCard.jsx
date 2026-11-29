@@ -74,7 +74,7 @@ export default function QuotationCard({ quotation: q, showCustomer = true }) {
             <button
               onClick={handleEdit}
               className="flex-1 flex items-center justify-center gap-1 py-2.5 rounded-lg text-xs font-medium"
-              style={{ backgroundColor: '#eff6ff', color: '#2563eb' }}
+              style={{ backgroundColor: '#eef8f3', color: '#3fa574' }}
             >
               <Edit3 size={14} /> 编辑
             </button>

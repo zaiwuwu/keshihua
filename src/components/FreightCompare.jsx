@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Truck, Package, Zap, MapPin, AlertCircle } from 'lucide-react';
+import { Package, Zap, MapPin, AlertCircle } from 'lucide-react';
 import useFreightStore from '../stores/freightStore';
 import AutoNumberInput from './AutoNumberInput';
 import {
@@ -13,7 +13,7 @@ const round3 = (n) => Math.round((n + Number.EPSILON) * 1000) / 1000;
 /**
  * 运费三方对比（报价单用）：
  *   安能零担 —— 按体积（方）
- *   快递（中通）—— 每箱一票：单箱计费重 = max(单箱实重, 单箱抛重) 算单箱运费 × 箱数
+ *   快递（中通）—— 每箱一票：单箱重 = 长×宽×高(cm) ÷ 10000 算单箱运费 × 箱数
  *   专线物流 —— 按体积（方），送货上门 / 物流园自提
  * 体积 / 重量按「单箱尺寸 × 箱数」「克重 × 规格 × 箱数」自动计算，可手动改。
  * 自动采用最低价计入报价单运费；手动点「采用」或手改运费后不再自动覆盖。
@@ -91,13 +91,7 @@ export default function FreightCompare({
   const activeCount = load.items.filter((it) => it.boxes > 0).length;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-3 space-y-3">
-      <div className="flex items-center gap-2">
-        <Truck size={15} className="text-blue-600" />
-        <span className="text-sm font-medium">运费比价</span>
-        <span className="text-[10px] text-gray-400 ml-auto">自动选最低价填入报价单</span>
-      </div>
-
+    <div className="space-y-3">
       {/* 收货地 */}
       <div className="space-y-2">
         <label className="block text-xs text-gray-500 flex items-center gap-1">
@@ -107,7 +101,7 @@ export default function FreightCompare({
           <select
             value={dest.province}
             onChange={(e) => setDest({ province: e.target.value, city: '', district: '' })}
-            className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white"
+            className="field" style={{ padding: '0 8px' }}
           >
             <option value="">省份</option>
             {FREIGHT_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -116,7 +110,7 @@ export default function FreightCompare({
             value={dest.city}
             onChange={(e) => setDest({ city: e.target.value, district: '' })}
             disabled={!dest.province}
-            className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white disabled:bg-gray-50"
+            className="field disabled:opacity-50" style={{ padding: '0 8px' }}
           >
             <option value="">城市</option>
             {cityList.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
@@ -125,7 +119,7 @@ export default function FreightCompare({
             value={dest.district}
             onChange={(e) => setDest({ district: e.target.value })}
             disabled={!dest.city}
-            className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white disabled:bg-gray-50"
+            className="field disabled:opacity-50" style={{ padding: '0 8px' }}
           >
             <option value="">区县</option>
             {districtList.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -188,14 +182,15 @@ export default function FreightCompare({
 
       {/* 专线方式 */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-500">专线：</span>
+        <span className="text-xs text-gray-500 whitespace-nowrap">专线</span>
         {[['delivery', '送货上门'], ['pickup', '物流园自提']].map(([k, label]) => (
           <button
             key={k}
             onClick={() => setDest({ lineMode: k })}
-            className={`px-2.5 py-1 rounded-lg text-xs border ${
-              dest.lineMode === k ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'
+            className={`h-9 px-3 rounded-full text-sm whitespace-nowrap font-medium ${
+              dest.lineMode === k ? 'bg-blue-600 text-white' : 'text-gray-600'
             }`}
+            style={dest.lineMode === k ? undefined : { backgroundColor: '#f4f6f5' }}
           >
             {label}
           </button>
@@ -205,7 +200,7 @@ export default function FreightCompare({
           value={lineManualRate}
           onChange={(e) => setLineManualRate(sanitize(e.target.value))}
           placeholder="手动元/方"
-          className="ml-auto w-20 px-2 py-1 border border-gray-200 rounded-lg text-xs"
+          className="field ml-auto min-w-0" style={{ width: 92, height: 36, fontSize: 14, padding: '0 10px' }}
         />
       </div>
 
@@ -217,15 +212,16 @@ export default function FreightCompare({
           return (
             <div
               key={r.key}
-              className={`rounded-xl border p-2.5 flex items-center gap-2 ${
-                isBest ? 'border-green-400 bg-green-50' : 'border-gray-200 bg-white'
+              className={`rounded-2xl border-2 p-3 flex items-center gap-2 ${
+                isBest ? 'border-blue-500 bg-blue-50' : 'border-transparent'
               }`}
+              style={isBest ? undefined : { backgroundColor: '#f6f8f7' }}
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
                   <span className="text-sm font-medium">{r.label}</span>
                   <span className="text-[10px] text-gray-400">{r.basis}</span>
-                  {isBest && <span className="text-[10px] text-green-700 bg-green-100 px-1.5 py-0.5 rounded">最低价</span>}
+                  {isBest && <span className="text-[10px] text-white bg-blue-500 px-2 py-0.5 rounded-full">最低价</span>}
                 </div>
                 <div className="text-[10px] text-gray-400 truncate">
                   {r.available ? r.detail : r.note}
@@ -239,8 +235,8 @@ export default function FreightCompare({
               <button
                 disabled={!r.available}
                 onClick={() => onSelect(r.amount.toFixed(2), { key: r.key, label: r.label })}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex-shrink-0 ${
-                  applied ? 'bg-green-600 text-white' : 'bg-blue-600 text-white disabled:bg-gray-200 disabled:text-gray-400'
+                className={`h-9 px-4 rounded-full text-sm font-semibold flex-shrink-0 ${
+                  applied ? 'bg-blue-600 text-white' : 'bg-white text-blue-700 disabled:text-gray-300'
                 }`}
               >
                 {applied ? '已填入' : '采用'}

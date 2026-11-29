@@ -116,13 +116,13 @@ export default function MessagesPage() {
               onChange={(e) => setNewTodo(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="添加待办事项..."
-              className="flex-1 px-4 py-2.5 bg-gray-100 rounded-xl text-sm outline-none"
+              className="flex-1 min-w-0 h-12 px-4 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400"
             />
             <button
               onClick={listening ? stopVoice : startVoice}
-              className="px-3 py-2.5 rounded-xl text-sm"
+              className="w-12 h-12 flex-shrink-0 rounded-2xl flex items-center justify-center"
               style={{
-                backgroundColor: listening ? '#fef3c7' : '#f3f4f6',
+                backgroundColor: listening ? '#fef3c7' : '#ffffff',
                 color: listening ? '#dc2626' : '#6b7280',
               }}
             >
@@ -132,11 +132,11 @@ export default function MessagesPage() {
           <input
             type="date" value={newDate}
             onChange={(e) => setNewDate(e.target.value)}
-            className="w-full px-4 py-2 bg-gray-100 rounded-xl text-sm outline-none"
+            className="w-full h-12 px-4 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400"
             style={{ color: '#6b7280' }}
           />
         </div>
-        <button onClick={addTodo} className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm self-start">
+        <button onClick={addTodo} aria-label="添加待办" className="w-12 h-12 flex-shrink-0 flex items-center justify-center bg-blue-600 text-white rounded-full self-start">
           <Plus size={16} />
         </button>
       </div>

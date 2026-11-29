@@ -195,12 +195,12 @@ export default function QuotationPage() {
   };
 
   const viewToggle = (
-    <div className="flex items-center rounded-lg bg-gray-100 p-0.5" role="group" aria-label="视图切换">
+    <div className="flex items-center rounded-full bg-white p-0.5" role="group" aria-label="视图切换">
       <button
         onClick={() => changeView('card')}
         aria-label="卡片视图"
         aria-pressed={viewMode === 'card'}
-        className={`p-1.5 rounded-md transition ${viewMode === 'card' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-400'}`}
+        className={`p-2 rounded-full transition ${viewMode === 'card' ? 'bg-blue-50 text-blue-700' : 'text-gray-400'}`}
       >
         <LayoutGrid size={16} />
       </button>
@@ -208,7 +208,7 @@ export default function QuotationPage() {
         onClick={() => changeView('list')}
         aria-label="列表视图"
         aria-pressed={viewMode === 'list'}
-        className={`p-1.5 rounded-md transition ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-400'}`}
+        className={`p-2 rounded-full transition ${viewMode === 'list' ? 'bg-blue-50 text-blue-700' : 'text-gray-400'}`}
       >
         <List size={16} />
       </button>
@@ -216,64 +216,60 @@ export default function QuotationPage() {
   );
 
   return (
-    <div className="p-4 pb-20">
+    <div className="p-3 pb-24">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="text-lg font-bold">产品</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => navigate('/volume')}
-            disabled={products.length === 0}
-            className="flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium disabled:bg-gray-300"
-            style={{ backgroundColor: '#f97316', color: '#ffffff' }}
-          >
-            <Box size={16} /> 运费计算
-          </button>
-          <button
-            onClick={() => navigate('/quotation/new')}
-            disabled={products.length === 0}
-            className="flex items-center gap-1 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium disabled:bg-gray-300"
-          >
-            <Plus size={16} /> 新建报价单
-          </button>
+        <div>
+          <h1 className="text-2xl font-bold" style={{ color: 'var(--ink)' }}>产品</h1>
+          <p className="text-xs text-gray-400">{products.length} 个产品 · 快速报价</p>
         </div>
+        <button
+          onClick={() => navigate('/volume')}
+          disabled={products.length === 0}
+          className="flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-medium bg-white disabled:opacity-40"
+          style={{ color: 'var(--ink)' }}
+        >
+          <Box size={18} className="text-blue-600" /> 运费计算
+        </button>
       </div>
 
-      {/* Price bar */}
-      <div className="bg-blue-50 rounded-xl p-3 mb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Calculator size={16} className="text-blue-600" />
-            <span className="text-xs text-blue-800">
-              每克料价: <strong>{currentPrice ? `¥${currentPrice.pricePerGram}` : '未设置'}</strong>
-            </span>
-          </div>
-          <div className="flex gap-1">
-            <input
-              type="number"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              value={inputPrice}
-              onChange={(e) => setInputPrice(parseFloat(e.target.value) < 0 ? '' : e.target.value)}
-              placeholder="均价 元/吨"
-              className="w-28 px-2 py-1 text-xs rounded-lg border border-blue-200 outline-none"
-            />
-            <button onClick={handleSetPrice} className="px-2 py-1 text-xs bg-blue-600 text-white rounded-lg">更新</button>
-            <button
-              onClick={handleBatchUpdate}
-              disabled={!currentPrice || updating}
-              className="flex items-center gap-1 px-2 py-1 text-xs bg-green-600 text-white rounded-lg disabled:bg-gray-300"
-            >
-              <RefreshCw size={12} className={updating ? 'animate-spin' : ''} /> 批量
-            </button>
-          </div>
+      {/* 料价栏：上行显示当前料价，下行输入均价 */}
+      <div className="card p-4 mb-3">
+        <div className="flex items-center gap-2 mb-2">
+          <Calculator size={16} className="text-blue-600" />
+          <span className="text-sm text-gray-600">每克料价</span>
+          <strong className="text-base text-blue-700">{currentPrice ? `¥${currentPrice.pricePerGram}` : '未设置'}</strong>
+          {currentPrice?.marketPricePerTon ? (
+            <span className="ml-auto text-xs text-gray-400">均价 {currentPrice.marketPricePerTon} 元/吨</span>
+          ) : null}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="number"
+            min="0"
+            step="any"
+            inputMode="decimal"
+            value={inputPrice}
+            onChange={(e) => setInputPrice(parseFloat(e.target.value) < 0 ? '' : e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSetPrice(); }}
+            placeholder="均价 元/吨"
+            className="field flex-1 min-w-0"
+          />
+          <button onClick={handleSetPrice} className="h-[46px] px-5 text-sm font-semibold bg-blue-600 text-white rounded-full">更新</button>
+          <button
+            onClick={handleBatchUpdate}
+            disabled={!currentPrice || updating}
+            aria-label="批量更新出厂价"
+            className="h-[46px] px-4 flex items-center gap-1 text-sm font-semibold bg-blue-50 text-blue-700 rounded-full disabled:opacity-40"
+          >
+            <RefreshCw size={16} className={updating ? 'animate-spin' : ''} /> 批量
+          </button>
         </div>
       </div>
 
       {/* Pricing mode toggle —— 打开 = 按料价核算出厂价 */}
-      <div className="rounded-xl mb-3 overflow-hidden" style={{ backgroundColor: pricingMode === 'custom' ? '#fef3c7' : '#f0fdf4' }}>
-        <div className="flex items-center gap-2 px-3 py-2">
-          <span className="text-xs font-medium flex-1" style={{ color: '#374151' }}>
+      <div className="card mb-3 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-3">
+          <span className="text-sm font-medium flex-1" style={{ color: 'var(--ink)' }}>
             {pricingMode === 'custom'
               ? '已启用：按料价核算出厂价（报价单使用该价格）'
               : '未启用：使用导入的出厂价报价'}
@@ -284,22 +280,22 @@ export default function QuotationPage() {
             aria-label="料价计算出厂价"
             aria-checked={pricingMode === 'custom'}
             role="switch"
-            className="relative w-11 h-6 rounded-full transition-colors disabled:opacity-50 flex-shrink-0"
-            style={{ backgroundColor: pricingMode === 'custom' ? '#f97316' : '#d1d5db' }}
+            className="relative w-12 h-7 rounded-full transition-colors disabled:opacity-50 flex-shrink-0"
+            style={{ backgroundColor: pricingMode === 'custom' ? 'var(--brand)' : '#d9dedb' }}
           >
             <div
-              className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
+              className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform"
               style={{ transform: pricingMode === 'custom' ? 'translateX(22px)' : 'translateX(2px)' }}
             />
           </button>
         </div>
         {modeMessage && (
-          <div className="px-3 pb-2 text-xs" style={{ color: pricingMode === 'custom' ? '#b45309' : '#15803d' }}>
+          <div className="px-4 pb-3 text-xs" style={{ color: 'var(--brand)' }}>
             {modeMessage}
           </div>
         )}
         {!currentPrice && (
-          <div className="px-3 pb-2 text-xs" style={{ color: '#9ca3af' }}>
+          <div className="px-4 pb-3 text-xs" style={{ color: '#9ca3af' }}>
             先在上方输入聚丙烯均价并点「更新」，才能启用料价核算
           </div>
         )}
@@ -316,19 +312,19 @@ export default function QuotationPage() {
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         {!batchMode ? (
           <>
-            <button onClick={() => setShowAddModal(true)} className="flex items-center gap-1 px-3 py-1.5 text-xs text-blue-600 bg-blue-50 rounded-lg">
+            <button onClick={() => setShowAddModal(true)} className="flex items-center gap-1 h-9 px-4 text-sm font-medium text-blue-700 bg-white rounded-full">
               <Plus size={14} /> 添加产品
             </button>
-            <button onClick={() => navigate('/products/import')} className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-600 bg-gray-100 rounded-lg">
+            <button onClick={() => navigate('/products/import')} className="flex items-center gap-1 h-9 px-4 text-sm text-gray-600 bg-white rounded-full">
               <Upload size={14} /> 导入/更新价格
             </button>
             {products.length > 0 && (
-              <button onClick={enterBatchMode} className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-600 bg-gray-100 rounded-lg">
+              <button onClick={enterBatchMode} className="flex items-center gap-1 h-9 px-4 text-sm text-gray-600 bg-white rounded-full">
                 <CheckSquare size={14} /> 批量操作
               </button>
             )}
             <div className="ml-auto flex items-center gap-2">
-              <span className="text-xs text-gray-400">{sorted.length} 个产品</span>
+              <span className="text-xs text-gray-400">{sorted.length} 个</span>
               {viewToggle}
             </div>
           </>
@@ -435,7 +431,17 @@ export default function QuotationPage() {
       {showQuickQuote && (
         <QuickQuoteModal onClose={() => setShowQuickQuote(false)} />
       )}
-      <FloatingScrollButton containerId="main-scroll" />
+      {/* 新建报价单：右下角悬浮，单手拇指可达 */}
+      {!batchMode && products.length > 0 && (
+        <button
+          onClick={() => navigate('/quotation/new')}
+          className="fixed right-4 z-40 h-14 pl-4 pr-5 rounded-full flex items-center gap-1.5 text-base font-semibold text-white bg-blue-600 active:bg-blue-700"
+          style={{ bottom: 'calc(72px + var(--sab))', boxShadow: '0 8px 24px rgba(63,165,116,0.35)' }}
+        >
+          <Plus size={22} /> 新建报价单
+        </button>
+      )}
+      <FloatingScrollButton containerId="main-scroll" bottom="calc(140px + var(--sab))" />
     </div>
   );
 }

@@ -37,7 +37,7 @@ export default function RecordsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索订单编号 / 客户 / 产品..."
-            className="w-full pl-9 pr-4 py-2.5 bg-gray-100 rounded-xl text-sm outline-none"
+            className="w-full h-12 pl-10 pr-4 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400"
           />
         </div>
       )}

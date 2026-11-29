@@ -43,7 +43,7 @@ export default function SearchBar({ value, onChange, placeholder = '搜索产品
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={listening ? '正在倾听...' : placeholder}
-        className="w-full pl-4 pr-12 py-2.5 bg-gray-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 transition"
+        className="w-full h-12 pl-4 pr-12 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400 transition"
       />
       {hasSpeech && (
         <button

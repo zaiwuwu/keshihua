@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Search, Loader } from 'lucide-react';
+import { ArrowLeft, Search, Loader, MoreHorizontal, Image as ImageIcon, FileText, Download, Check, X } from 'lucide-react';
 import useProductStore from '../stores/productStore';
 import usePriceStore from '../stores/priceStore';
 import useSettingsStore from '../stores/settingsStore';
@@ -10,10 +10,26 @@ import BusinessInfoForm from '../components/BusinessInfoForm';
 import FreightCompare from '../components/FreightCompare';
 import AutoNumberInput from '../components/AutoNumberInput';
 import EditablePrice from '../components/EditablePrice';
-import ExportPanel from '../components/ExportPanel';
 import FloatingScrollButton from '../components/FloatingScrollButton';
+import QuotationSheet from '../components/QuotationSheet';
+import SharePreviewModal from '../components/SharePreviewModal';
+import WeChatIcon from '../components/WeChatIcon';
 import { amountToChinese } from '../utils/chineseNumber';
 import { calcQuotationTotals } from '../utils/quoteCalc';
+import { buildExportFilename } from '../utils/filename';
+import { shareImageToWeChat, renderImage, exportToImage, exportToPDF, saveDataUrlImage, sendImageToWeChat, getShareEnv } from '../utils/exporter';
+
+const SHEET_ID = 'quotation-sheet';
+// 预览页绿色按钮：按浏览器环境给出文案和操作提示
+const SEND_UI = {
+  android: { label: '打开微信', hint: '① 长按图片 →「保存图片」　② 点下方「打开微信」→ 聊天里点 ＋ →「相册」选这张发送' },
+  desktop: { label: '下载并打开微信', hint: '图片会下载到电脑并尝试打开电脑版微信，在聊天窗口发送这张图片' },
+  ios: { label: '打开微信', hint: '① 长按图片 →「存储到照片」　② 点下方「打开微信」→ 从相册选这张发送' },
+  wechat: { label: null, hint: '长按图片 →「发送给朋友」即可' },
+};
+const shareEnv = getShareEnv();
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 export default function QuotationNewPage() {
   const navigate = useNavigate();
@@ -48,12 +64,18 @@ export default function QuotationNewPage() {
   const [priceOverrides, setPriceOverrides] = useState(editData?.priceOverrides || {});
   const [taxRate, setTaxRate] = useState(editData?.taxRate ?? '');
   const [preparer, setPreparer] = useState(editData?.preparer || '');
-  const [saved, setSaved] = useState(false);
+  // 已保存的报价单 id（新建保存后也记下，之后再保存 / 分享都是更新同一张，不会重复新建）
+  const [savedId, setSavedId] = useState(editData?.quotationId ?? null);
+  // 上次保存时的内容快照；与当前内容一致 = 已保存
+  const [savedKey, setSavedKey] = useState(null);
+  const [busy, setBusy] = useState(null); // 'save' | 'share' | 'preview' | 'image' | 'pdf'
+  const [showMore, setShowMore] = useState(false);
+  const [preview, setPreview] = useState(null); // { dataUrl, hint }
+  const [toast, setToast] = useState('');
   // 报价单编号：编辑时为原编号；新建时先显示预计编号，保存后以实际分配的为准
   const [quoteNo, setQuoteNo] = useState(editData?.quoteNo || '');
   const [pendingQuoteNo, setPendingQuoteNo] = useState('');
   const [search, setSearch] = useState('');
-  const previewRef = useRef(null);
 
   // 回退：route state 丢失时从 IndexedDB 加载报价记录
   useEffect(() => {
@@ -91,6 +113,7 @@ export default function QuotationNewPage() {
     setTaxRate(editData.taxRate ?? '');
     setPreparer(editData.preparer || '');
     setQuoteNo(editData.quoteNo || '');
+    setSavedId(editData.quotationId ?? null);
   }, [editData]);
 
   // 新建报价单：预览里先显示预计编号
@@ -180,24 +203,137 @@ export default function QuotationNewPage() {
   } = calcQuotationTotals(itemsTotal, nFreight, nTaxRate);
   const chineseTotal = amountToChinese(grandTotalWithTax);
 
-  const handleSave = async () => {
-    const payload = {
-      customerInfo: businessInfo.customerName || '',
-      items,
-      totalAmount: grandTotalWithTax,
-      subtotal: parseFloat(subtotal.toFixed(2)),
-      freight: nFreight, taxRate: nTaxRate, taxAmount,
-      totalFactory: parseFloat(totalFactory.toFixed(2)),
-      totalMarkup: parseFloat(totalMarkup.toFixed(2)),
-      businessInfo: { ...businessInfo, preparer, markup: nMarkup, freight: nFreight, freightMethod: nFreight > 0 ? freightMethod : '', freightDest, taxRate: nTaxRate, quoteDate: businessInfo.quoteDate || new Date().toLocaleDateString('zh-CN') },
-    };
-    if (isEdit) {
-      await updateQuotation(editData.quotationId, payload);
-    } else {
-      const { quoteNo: assigned } = await saveQuotation(payload);
-      setQuoteNo(assigned);
+  const quoteDate = businessInfo.quoteDate || new Date().toLocaleDateString('zh-CN');
+  const freightLabel = freightMethod
+    ? `${freightMethod}${freightDest?.province ? ` · ${[freightDest.province, freightDest.city].filter((x, i, a) => x && a.indexOf(x) === i).join('')}` : ''}`
+    : '';
+  const belowFactory = overriddenItems.filter((i) => i.sellPrice < i.factoryPrice);
+
+  const payload = {
+    customerInfo: businessInfo.customerName || '',
+    items,
+    totalAmount: grandTotalWithTax,
+    subtotal: parseFloat(subtotal.toFixed(2)),
+    freight: nFreight, taxRate: nTaxRate, taxAmount,
+    totalFactory: parseFloat(totalFactory.toFixed(2)),
+    totalMarkup: parseFloat(totalMarkup.toFixed(2)),
+    businessInfo: { ...businessInfo, preparer, markup: nMarkup, freight: nFreight, freightMethod: nFreight > 0 ? freightMethod : '', freightDest, taxRate: nTaxRate, quoteDate },
+  };
+  const payloadKey = JSON.stringify(payload);
+  const isSaved = savedKey === payloadKey;
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast((t) => (t === msg ? '' : t)), 2500);
+  };
+
+  /** 低于出厂价时二次确认；返回 false = 用户取消 */
+  const confirmBelowFactory = () => {
+    if (belowFactory.length === 0) return true;
+    return confirm(`以下产品单价低于出厂价，确定继续？\n${belowFactory.map((i) => `· ${i.displayName}：¥${i.sellPrice}（出厂 ¥${i.factoryPrice}）`).join('\n')}`);
+  };
+
+  /** 保存（已有 id 则更新）。返回是否成功 */
+  const persist = async () => {
+    if (isSaved) return true;
+    try {
+      if (savedId) {
+        await updateQuotation(savedId, payload);
+      } else {
+        const { id, quoteNo: assigned } = await saveQuotation(payload);
+        setSavedId(id);
+        setQuoteNo(assigned);
+      }
+      setSavedKey(payloadKey);
+      return true;
+    } catch (e) {
+      alert('保存失败: ' + e.message);
+      return false;
     }
-    setSaved(true);
+  };
+
+  const handleSave = async () => {
+    if (!confirmBelowFactory()) return;
+    setBusy('save');
+    const ok = await persist();
+    setBusy(null);
+    if (ok) showToast('报价单已保存');
+  };
+
+  const exportFilename = () => buildExportFilename(businessInfo.customerName);
+
+  /** 发送给客户 = 正式报价：先自动保存（分配编号），再渲染图片发微信 */
+  /** 发给客户 = 正式报价：先自动保存（分配编号），再渲染图片；支持系统分享时直接弹出，否则进预览页 */
+  const handleShareWeChat = async () => {
+    if (busy || !confirmBelowFactory()) return;
+    setBusy('share');
+    try {
+      if (!(await persist())) return;
+      await nextFrame(); // 等报价单编号渲染进模板
+      const r = await shareImageToWeChat(SHEET_ID, { filename: exportFilename() });
+      if (r.method === 'system') showToast('未检测到微信，已打开系统分享');
+      if (r.method === 'preview') setPreview({ dataUrl: r.dataUrl, ready: true, hint: SEND_UI[shareEnv].hint });
+    } catch (e) {
+      if (!/cancel/i.test(e?.message || '')) alert('分享失败: ' + e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** 预览页绿色按钮：必须在点击里直接执行（浏览器只允许用户点击时打开微信 / 下载） */
+  const handleSendFromPreview = async () => {
+    // 从「预览」进来且尚未保存：先走完整流程（保存 + 重新出图），再点一次发送
+    if (!preview.ready) { setPreview(null); await handleShareWeChat(); return; }
+    try {
+      const r = await sendImageToWeChat(preview.dataUrl, exportFilename());
+      if (r === 'opened' || r === 'shared') { setPreview(null); return; }
+      if (r === 'saved') {
+        setPreview((p) => p && {
+          ...p,
+          hint: shareEnv === 'desktop'
+            ? '图片已下载，但没能自动打开微信，请手动打开电脑版微信发送'
+            : '没能自动打开微信（可能未安装或被浏览器拦截），请手动打开微信，从相册发送已保存的图片',
+        });
+      }
+    } catch (e) {
+      alert('发送失败: ' + e.message);
+    }
+  };
+
+  const handlePreview = async () => {
+    setShowMore(false);
+    setBusy('preview');
+    try {
+      await nextFrame();
+      const { dataUrl } = await renderImage(SHEET_ID);
+      setPreview({ dataUrl, ready: isSaved, hint: '' });
+    } catch (e) {
+      alert('生成预览失败: ' + e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleExport = async (type) => {
+    setShowMore(false);
+    if (busy || !confirmBelowFactory()) return;
+    setBusy(type);
+    try {
+      if (!(await persist())) return;
+      await nextFrame();
+      const fn = type === 'pdf' ? exportToPDF : exportToImage;
+      await fn(SHEET_ID, { filename: exportFilename() });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleSavePreviewImage = async () => {
+    try {
+      await saveDataUrlImage(preview.dataUrl, exportFilename());
+    } catch (e) {
+      if (!/cancel/i.test(e?.message || '')) alert('保存失败: ' + e.message);
+    }
   };
 
   const updateInfo = (key, value) => {
@@ -213,269 +349,311 @@ export default function QuotationNewPage() {
     setMarkup(settings.defaultMarkup ? String(settings.defaultMarkup) : '');
   }, [settings]);
 
+  const hasItems = selectedProducts.length > 0;
+  const inputCls = 'field';
+
   return (
-    <div className="p-4 pb-20">
-      <div className="flex items-center gap-3 mb-4">
-        <button onClick={() => navigate('/quotation')} className="p-1"><ArrowLeft size={22} /></button>
-        <h1 className="text-lg font-bold">{isEdit ? '编辑报价单' : '新建报价单'}</h1>
+    <div className="pb-32">
+      {/* 顶栏（吸顶） */}
+      <div className="sticky top-0 z-30 flex items-center gap-1 px-2 h-14" style={{ backgroundColor: 'var(--page-bg)' }}>
+        <button onClick={() => navigate('/quotation')} className="w-11 h-11 flex items-center justify-center" aria-label="返回">
+          <ArrowLeft size={22} />
+        </button>
+        <h1 className="text-lg font-bold flex-1" style={{ color: 'var(--ink)' }}>{isEdit ? '编辑报价单' : '新建报价单'}</h1>
+        {(quoteNo || pendingQuoteNo) && (
+          <span className="text-xs text-gray-400 pr-3">{quoteNo || `预计 ${pendingQuoteNo}`}</span>
+        )}
       </div>
 
-      {/* 出厂价来源提示：确保报价用的是当前生效的价格 */}
-      <div
-        className="text-xs px-3 py-2 rounded-xl mb-3"
-        style={pricingMode === 'custom'
-          ? { backgroundColor: '#fef3c7', color: '#b45309' }
-          : { backgroundColor: '#f0fdf4', color: '#15803d' }}
-      >
-        {pricingMode === 'custom'
-          ? '当前使用料价核算的出厂价报价'
-          : '当前使用导入的出厂价报价'}
-      </div>
-
-      {loadingRecord && (
-        <div className="flex items-center justify-center py-12">
-          <Loader size={20} className="animate-spin text-blue-600" />
-          <span className="ml-2 text-sm text-gray-500">加载报价记录...</span>
+      <div className="px-3 pb-3 space-y-3">
+        {/* 出厂价来源提示：确保报价用的是当前生效的价格 */}
+        <div
+          className="text-xs px-4 py-2.5 rounded-2xl bg-blue-50 text-blue-700"
+        >
+          {pricingMode === 'custom' ? '当前使用料价核算的出厂价报价' : '当前使用导入的出厂价报价'}
         </div>
-      )}
 
-      {!currentPrice && !loadingRecord && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4 text-sm text-yellow-700">
-          请先在报价页设置当日聚丙烯市场均价
-        </div>
-      )}
-
-      {!loadingRecord && (
-        <div className="space-y-4">
-          {/* Step 1: Select products */}
-        <div>
-          <h2 className="text-sm font-medium mb-2 text-gray-500">1. 选择产品</h2>
-          <div className="relative mb-3">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text" value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="搜索产品..."
-              className="w-full pl-9 pr-4 py-2.5 bg-gray-100 rounded-xl text-sm outline-none"
-            />
+        {loadingRecord && (
+          <div className="flex items-center justify-center py-12">
+            <Loader size={20} className="animate-spin text-blue-600" />
+            <span className="ml-2 text-sm text-gray-500">加载报价记录...</span>
           </div>
-          <ProductPicker products={filteredProducts} selectedIds={selectedIds} onToggle={toggleProduct}
-            quantities={quantities} onQuantityChange={updateQuantity} />
-        </div>
+        )}
 
-        {selectedProducts.length > 0 && (
+        {!currentPrice && !loadingRecord && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-sm text-yellow-700">
+            请先在产品页设置当日聚丙烯市场均价
+          </div>
+        )}
+
+        {!loadingRecord && (
           <>
-            {/* Step 2: Markup, Freight, Tax & Preparer */}
-            <div>
-              <h2 className="text-sm font-medium mb-2 text-gray-500">2. 加价/运费/税点 & 制表人</h2>
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">每套加价 (元)</label>
-                  <input type="number" value={markup} onChange={(e) => setMarkup(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm" min="0" step="0.01" />
-                </div>
-                <AutoNumberInput
-                  label="运费" unit="元"
-                  autoValue={freightAuto.amount || 0}
-                  value={freightCustom}
-                  onChange={(v) => setFreightOverride(v)}
-                  decimals={2} step="0.01"
+            {/* 1. 选择产品 */}
+            <Section step="1" title="选择产品" extra={hasItems ? `已选 ${selectedProducts.length} 项` : '点卡片勾选，填箱数'}>
+              <div className="relative mb-3">
+                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="search" value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="搜索产品名称 / 分类"
+                  className="field" style={{ paddingLeft: 40 }}
                 />
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">税率 (%)</label>
-                  <input type="number" value={taxRate} onChange={(e) => setTaxRate(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm" min="0" step="0.1" />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">制表人</label>
-                  <select value={preparer} onChange={(e) => setPreparer(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white">
-                    <option value="">请选择</option>
-                    {preparers.map((p, i) => <option key={i} value={p}>{p}</option>)}
-                  </select>
-                </div>
               </div>
-              <p className="text-xs text-gray-400">售价 = 出厂价 + 加价</p>
-              {/* Quick summary */}
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
-                <div className="bg-yellow-50 rounded-lg p-2">
-                  <div className="text-gray-400">运费</div>
-                  <div className="font-bold text-yellow-600">¥{nFreight.toFixed(2)}</div>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-2">
-                  <div className="text-gray-400">小计{nFreight > 0 && '(含运费)'}</div>
-                  <div className="font-bold text-gray-700">¥{subtotal.toFixed(2)}</div>
-                </div>
-                <div className="bg-orange-50 rounded-lg p-2">
-                  <div className="text-gray-400">税额</div>
-                  <div className="font-bold text-orange-600">¥{taxAmount.toFixed(2)}</div>
-                </div>
-                <div className="bg-blue-50 rounded-lg p-2">
-                  <div className="text-gray-400">合计</div>
-                  <div className="font-bold text-blue-600">¥{grandTotalWithTax.toFixed(2)}</div>
-                </div>
-              </div>
-            </div>
+              <ProductPicker products={filteredProducts} selectedIds={selectedIds} onToggle={toggleProduct}
+                quantities={quantities} onQuantityChange={updateQuantity} />
+            </Section>
 
-            {/* Step 2.5: 运费比价（安能 / 快递 / 专线），最低价自动填入 */}
-            <div>
-              <h2 className="text-sm font-medium mb-2 text-gray-500">2.5 运费比价（安能 / 快递 / 专线）</h2>
-              <FreightCompare
-                products={selectedProducts}
-                quantities={quantities}
-                freight={freight}
-                onRecommend={(amount, meta) => setFreightAuto({ amount, label: meta?.label || '' })}
-                onSelect={setFreightOverride}
-                isCustom={isFreightCustom}
-                destination={freightDest}
-                onDestinationChange={setFreightDest}
-              />
-            </div>
-
-            {/* Step 3: Business Info */}
-            <div>
-              <h2 className="text-sm font-medium mb-2 text-gray-500">3. 商务信息</h2>
-              <BusinessInfoForm info={businessInfo} onChange={updateInfo} />
-            </div>
-
-            {/* Step 4: Preview */}
-            <div>
-              <h2 className="text-sm font-medium mb-2 text-gray-500">4. 报价单预览</h2>
-              <div className="text-[11px] text-gray-400 mb-2 flex items-center gap-2 flex-wrap">
-                <span>点单价可直接改价（清空恢复原价）</span>
-                {overriddenItems.length > 0 && (
-                  <>
-                    <span className="text-orange-600">已改价 {overriddenItems.length} 项</span>
-                    <button onClick={() => setPriceOverrides({})} className="text-blue-600">全部恢复</button>
-                  </>
-                )}
-              </div>
-              {overriddenItems.some((i) => i.sellPrice < i.factoryPrice) && (
-                <div className="text-[11px] text-red-600 bg-red-50 rounded-lg px-2 py-1.5 mb-2">
-                  ⚠ 低于出厂价：{overriddenItems.filter((i) => i.sellPrice < i.factoryPrice)
-                    .map((i) => `${i.displayName}（出厂 ¥${i.factoryPrice}）`).join('、')}
-                </div>
-              )}
-              <div ref={previewRef} id="quotation-preview" className="bg-white rounded-xl border border-gray-200 p-4 text-sm">
-                {/* Customer info */}
-                {(businessInfo.customerName || businessInfo.contactPerson || businessInfo.address || businessInfo.customerPhone) && (
-                  <div className="mb-3 pb-3 border-b border-gray-100">
-                    <div className="text-xs text-gray-500">致客户</div>
-                    {businessInfo.customerName && <div className="font-medium mt-1">{businessInfo.customerName}</div>}
-                    <div className="flex gap-3 text-xs text-gray-500 mt-0.5">
-                      {businessInfo.contactPerson && <span>联系人: {businessInfo.contactPerson}</span>}
-                      {businessInfo.customerPhone && <span>电话: {businessInfo.customerPhone}</span>}
+            {hasItems && (
+              <>
+                {/* 2. 加价 / 运费 / 税率 / 制表人 */}
+                <Section step="2" title="加价 · 运费 · 税率" extra="售价 = 出厂价 + 加价">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">每套加价（元）</label>
+                      <input type="number" inputMode="decimal" value={markup} onChange={(e) => setMarkup(e.target.value)}
+                        className={inputCls} min="0" step="0.01" />
                     </div>
-                    {businessInfo.address && <div className="text-xs text-gray-500 mt-0.5">地址: {businessInfo.address}</div>}
+                    <AutoNumberInput
+                      label="运费" unit="元"
+                      autoValue={freightAuto.amount || 0}
+                      value={freightCustom}
+                      onChange={(v) => setFreightOverride(v)}
+                      decimals={2} step="0.01"
+                    />
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">税率（%）</label>
+                      <input type="number" inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)}
+                        className={inputCls} min="0" step="0.1" />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">制表人</label>
+                      <select value={preparer} onChange={(e) => setPreparer(e.target.value)} className={inputCls}>
+                        <option value="">请选择</option>
+                        {preparers.map((p, i) => <option key={i} value={p}>{p}</option>)}
+                      </select>
+                    </div>
                   </div>
-                )}
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <Stat label="运费" value={nFreight} color="#b7791f" bg="#fdf6e7" />
+                    <Stat label={`小计${nFreight > 0 ? '(含运费)' : ''}`} value={subtotal} color="#374151" bg="#f4f6f5" />
+                    <Stat label="税额" value={taxAmount} color="#c2410c" bg="#fdf1ea" />
+                    <Stat label="合计" value={grandTotalWithTax} color="#3fa574" bg="#eef8f3" />
+                  </div>
+                </Section>
 
-                <div className="border-t border-gray-200 pt-3 mb-3">
-                  <div className="flex justify-between text-xs text-gray-500">
-                    <span>报价日期: {new Date().toLocaleDateString('zh-CN')}</span>
-                    <span>报价有效期: 3天</span>
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    订单编号: <span className="font-medium text-gray-700">{quoteNo || pendingQuoteNo || '-'}</span>
-                  </div>
-                  {preparer && <div className="text-xs text-gray-500 mt-1">制表人: {preparer}</div>}
-                </div>
+                {/* 3. 运费比价 */}
+                <Section step="3" title="运费比价" extra="安能 / 快递 / 专线，自动取最低">
+                  <FreightCompare
+                    products={selectedProducts}
+                    quantities={quantities}
+                    freight={freight}
+                    onRecommend={(amount, meta) => setFreightAuto({ amount, label: meta?.label || '' })}
+                    onSelect={setFreightOverride}
+                    isCustom={isFreightCustom}
+                    destination={freightDest}
+                    onDestinationChange={setFreightDest}
+                  />
+                </Section>
 
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className="py-1.5 text-left">产品</th>
-                      <th className="py-1.5 text-right">规格/套</th>
-                      <th className="py-1.5 text-right">箱规尺寸</th>
-                      <th className="py-1.5 text-right">数量(箱)</th>
-                      <th className="py-1.5 text-right">单价</th>
-                      <th className="py-1.5 text-right">总价</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                {/* 4. 商务信息 */}
+                <Section step="4" title="客户与商务信息">
+                  <BusinessInfoForm info={businessInfo} onChange={updateInfo} />
+                </Section>
+
+                {/* 5. 报价明细（手机版列表，可点单价改价） */}
+                <Section
+                  step="5" title="报价明细"
+                  extra={overriddenItems.length > 0
+                    ? <span className="text-orange-600">已改价 {overriddenItems.length} 项 · <button onClick={() => setPriceOverrides({})} className="text-blue-600">全部恢复</button></span>
+                    : '点单价可改价'}
+                >
+                  {belowFactory.length > 0 && (
+                    <div className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-2">
+                      ⚠ 低于出厂价：{belowFactory.map((i) => `${i.displayName}（出厂 ¥${i.factoryPrice}）`).join('、')}
+                    </div>
+                  )}
+                  <div className="divide-y divide-gray-100">
                     {items.map((item) => (
-                      <tr key={item.id} className="border-b border-gray-100">
-                        <td className="py-1.5">
-                          {item.category && !item.name.startsWith(item.category) && (
-                            <span className="text-gray-500">{item.category} · </span>
-                          )}
-                          {item.name}
-                        </td>
-                        <td className="py-1.5 text-right text-xs">{item.spec || '-'}</td>
-                        <td className="py-1.5 text-right text-xs">{item.boxSize || '-'}</td>
-                        <td className="py-1.5 text-right">{item.quantity}</td>
-                        <td className="py-1.5 text-right">
-                          <EditablePrice value={item.sellPrice} onCommit={(v) => setPriceOverride(item.id, v)} />
-                        </td>
-                        <td className="py-1.5 text-right font-medium">¥{item.total}</td>
-                      </tr>
+                      <div key={item.id} className="flex items-center gap-3 py-2.5">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium truncate">{item.displayName}</div>
+                          <div className="text-xs text-gray-400 mt-0.5 truncate">
+                            {[item.spec && `${item.spec}/套`, item.boxSize, `${item.quantity} 箱`].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <EditablePrice value={item.sellPrice} onCommit={(v) => setPriceOverride(item.id, v)}
+                            highlight={item.priceOverridden} />
+                          <div className="text-sm font-semibold mt-0.5">¥{item.total.toFixed(2)}</div>
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                  <tfoot>
-                    {nFreight > 0 && (
-                      <tr className="border-b border-gray-100">
-                        <td colSpan={5} className="py-1.5 text-right text-xs text-gray-500">
-                          运费{freightMethod ? `（${freightMethod}${freightDest?.province ? ` · ${[freightDest.province, freightDest.city].filter((x, i, a) => x && a.indexOf(x) === i).join('')}` : ''}）` : ''}
-                        </td>
-                        <td className="py-1.5 text-right text-xs">¥{nFreight.toFixed(2)}</td>
-                      </tr>
-                    )}
-                    <tr className="border-b border-gray-100">
-                      <td colSpan={5} className="py-1.5 text-right text-xs text-gray-500">小计{nFreight > 0 && '（含运费）'}</td>
-                      <td className="py-1.5 text-right text-xs">¥{subtotal.toFixed(2)}</td>
-                    </tr>
-                    {nTaxRate > 0 && (
-                      <tr className="border-b border-gray-100">
-                        <td colSpan={5} className="py-1.5 text-right text-xs text-gray-500">税额 ({nTaxRate}%)</td>
-                        <td className="py-1.5 text-right text-xs">¥{taxAmount.toFixed(2)}</td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td colSpan={5} className="pt-2 text-right text-xs text-gray-500">合计金额（大写）</td>
-                      <td className="pt-2 text-right text-xs font-medium text-gray-700">{chineseTotal}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={5} className="py-2 text-right font-medium">合计金额</td>
-                      <td className="py-2 text-right font-bold text-blue-600 text-base">¥{grandTotalWithTax.toFixed(2)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-
-                <div className="border-t border-gray-200 mt-3 pt-3 text-xs text-gray-500 space-y-1">
-                  {businessInfo.paymentTerms && <p>付款方式: {businessInfo.paymentTerms}</p>}
-                  {businessInfo.remarks && <p>备注: {businessInfo.remarks}</p>}
-                </div>
-
-                {/* Supplier info - bottom right (hardcoded) */}
-                <div className="border-t border-gray-200 mt-3 pt-3 text-right text-xs text-gray-500">
-                  <p className="font-medium text-gray-700">{supplier.companyName}</p>
-                  <p>电话: {supplier.contactPhone}</p>
-                  <p>地址: {supplier.address}</p>
-                </div>
-
-                <div className="border-t border-gray-200 mt-3 pt-2 text-xs text-gray-300 text-center">
-                  本报价由九顺生成
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-3">
-                {!saved ? (
-                  <button onClick={handleSave} className="flex-1 py-3 bg-gray-800 text-white rounded-xl font-medium text-sm">
-                    保存报价单
+                  </div>
+                  <div className="border-t border-gray-200 mt-1 pt-2 space-y-1 text-sm">
+                    {nFreight > 0 && <Line label={`运费${freightLabel ? `（${freightLabel}）` : ''}`} value={nFreight} />}
+                    <Line label={`小计${nFreight > 0 ? '（含运费）' : ''}`} value={subtotal} />
+                    {nTaxRate > 0 && <Line label={`税额（${nTaxRate}%）`} value={taxAmount} />}
+                    <div className="flex justify-between items-baseline pt-1">
+                      <span className="font-medium">合计</span>
+                      <span className="text-xl font-bold text-blue-600">¥{grandTotalWithTax.toFixed(2)}</span>
+                    </div>
+                    <div className="text-right text-xs text-gray-400">{chineseTotal}</div>
+                  </div>
+                  <button
+                    onClick={handlePreview}
+                    disabled={!!busy}
+                    className="mt-3 w-full h-12 rounded-full bg-blue-50 text-sm font-semibold text-blue-700 flex items-center justify-center gap-2 active:bg-blue-100 disabled:opacity-60"
+                  >
+                    <ImageIcon size={18} /> {busy === 'preview' ? '生成中…' : '预览报价单图片'}
                   </button>
-                ) : (
-                  <p className="flex-1 py-3 text-center text-green-600 text-sm font-medium">已保存</p>
-                )}
-              </div>
-              <div className="mt-2">
-                <ExportPanel previewId="quotation-preview" customerName={businessInfo.customerName} />
-              </div>
-            </div>
+                </Section>
+              </>
+            )}
           </>
         )}
+      </div>
+
+      {/* 导出 / 分享用的高清模板：放在屏幕外，渲染时移回原点 */}
+      {hasItems && (
+        <div data-export-host aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <QuotationSheet
+            id={SHEET_ID}
+            supplier={supplier}
+            businessInfo={businessInfo}
+            quoteNo={quoteNo || pendingQuoteNo}
+            quoteDate={quoteDate}
+            preparer={preparer}
+            items={items}
+            freight={nFreight}
+            freightLabel={freightLabel}
+            subtotal={subtotal}
+            taxRate={nTaxRate}
+            taxAmount={taxAmount}
+            total={grandTotalWithTax}
+            chineseTotal={chineseTotal}
+          />
         </div>
       )}
-      <FloatingScrollButton containerId="main-scroll" />
+
+      {/* 底部操作栏（单手可达） */}
+      <div
+        className="fixed bottom-0 left-0 right-0 lg:left-56 z-40 bg-white rounded-t-[24px]"
+        style={{ paddingBottom: 'var(--sab)', boxShadow: '0 -6px 24px rgba(31,42,38,0.08)' }}
+      >
+        {toast && (
+          <div className="absolute left-1/2 -translate-x-1/2 -top-12 px-4 py-2 rounded-full text-sm whitespace-nowrap"
+            style={{ backgroundColor: 'rgba(15,23,42,0.88)', color: '#ffffff' }}>
+            {toast}
+          </div>
+        )}
+        <div className="max-w-5xl mx-auto flex items-center gap-2 px-4 py-3">
+          <div className="flex-1 min-w-0">
+            <div className="text-[11px] text-gray-400 flex items-center gap-1">
+              {hasItems ? `${items.length} 项 · 合计` : '未选择产品'}
+              {hasItems && isSaved && <span className="text-green-600 flex items-center"><Check size={12} />已保存</span>}
+            </div>
+            <div className="text-xl font-bold truncate leading-tight" style={{ color: 'var(--ink)' }}>¥{grandTotalWithTax.toFixed(2)}</div>
+          </div>
+          <button
+            onClick={() => setShowMore(true)}
+            disabled={!hasItems || !!busy}
+            aria-label="更多导出方式"
+            className="w-12 h-12 rounded-full flex items-center justify-center text-gray-600 disabled:opacity-40"
+            style={{ backgroundColor: '#f4f6f5' }}
+          >
+            <MoreHorizontal size={20} />
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!hasItems || !!busy || isSaved}
+            className="h-12 px-4 rounded-full text-sm font-semibold bg-blue-50 text-blue-700 disabled:opacity-40"
+          >
+            {busy === 'save' ? '保存中' : '保存'}
+          </button>
+          <button
+            onClick={handleShareWeChat}
+            disabled={!hasItems || !!busy}
+            className="h-12 px-5 rounded-full text-[15px] font-semibold flex items-center gap-1.5 disabled:opacity-40"
+            style={{ backgroundColor: '#07c160', color: '#ffffff' }}
+          >
+            <WeChatIcon size={18} /> {busy === 'share' ? '生成中' : '发微信'}
+          </button>
+        </div>
+      </div>
+
+      {/* 更多：导出方式 */}
+      {showMore && (
+        <div className="fixed inset-0 z-50 flex items-end" style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowMore(false); }}>
+          <div className="w-full bg-white rounded-t-[24px] p-3" style={{ paddingBottom: 'calc(var(--sab) + 8px)' }}>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-sm font-medium text-gray-500">导出报价单</span>
+              <button onClick={() => setShowMore(false)} className="w-10 h-10 flex items-center justify-center text-gray-400" aria-label="关闭"><X size={20} /></button>
+            </div>
+            <SheetAction icon={<ImageIcon size={20} />} label="预览图片" desc="查看发给客户的效果" onClick={handlePreview} />
+            <SheetAction icon={<Download size={20} />} label="导出长图" desc="保存到相册 / 发 QQ 等" onClick={() => handleExport('image')} />
+            <SheetAction icon={<FileText size={20} />} label="导出 PDF" desc="A4 分页，适合打印" onClick={() => handleExport('pdf')} />
+          </div>
+        </div>
+      )}
+
+      {preview && (
+        <SharePreviewModal
+          dataUrl={preview.dataUrl}
+          hint={preview.hint}
+          busy={busy}
+          onClose={() => setPreview(null)}
+          sendLabel={preview.ready ? SEND_UI[shareEnv].label : '保存并发微信'}
+          onSend={SEND_UI[shareEnv].label ? handleSendFromPreview : undefined}
+          onSaveImage={handleSavePreviewImage}
+          onExportPDF={() => { setPreview(null); handleExport('pdf'); }}
+        />
+      )}
+
+      <FloatingScrollButton containerId="main-scroll" bottom="calc(84px + var(--sab))" />
     </div>
+  );
+}
+
+function Section({ step, title, extra, children }) {
+  return (
+    <section className="card p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <span className="w-6 h-6 rounded-full bg-blue-50 text-blue-700 text-xs font-bold flex items-center justify-center flex-shrink-0">{step}</span>
+        <h2 className="text-base font-bold" style={{ color: 'var(--ink)' }}>{title}</h2>
+        {extra && <span className="ml-auto text-xs text-gray-400 text-right">{extra}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, value, color, bg }) {
+  return (
+    <div className="rounded-2xl px-3 py-2.5 flex items-center justify-between" style={{ backgroundColor: bg }}>
+      <span className="text-gray-500">{label}</span>
+      <span className="font-bold text-sm" style={{ color }}>¥{value.toFixed(2)}</span>
+    </div>
+  );
+}
+
+function Line({ label, value }) {
+  return (
+    <div className="flex justify-between text-gray-500">
+      <span className="min-w-0 truncate pr-2">{label}</span>
+      <span className="text-gray-800 flex-shrink-0">¥{value.toFixed(2)}</span>
+    </div>
+  );
+}
+
+function SheetAction({ icon, label, desc, onClick }) {
+  return (
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl active:bg-gray-50 text-left">
+      <span className="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center text-blue-700">{icon}</span>
+      <span className="flex-1">
+        <span className="block text-[15px] font-medium">{label}</span>
+        <span className="block text-xs text-gray-400">{desc}</span>
+      </span>
+    </button>
   );
 }

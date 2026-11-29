@@ -119,13 +119,13 @@ export default function QuickQuoteModal({ onClose }) {
               {/* 导出按钮 */}
               <div className="flex gap-2">
                 <button
-                  onClick={() => exportToPDF(previewId, `快速报价_${product.name}`)}
+                  onClick={() => exportToPDF(previewId, { filename: `快速报价_${product.name}` })}
                   className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium"
                 >
                   <FileText size={16} /> 导出 PDF
                 </button>
                 <button
-                  onClick={() => exportToImage(previewId, `快速报价_${product.name}`)}
+                  onClick={() => exportToImage(previewId, { filename: `快速报价_${product.name}` })}
                   className="flex-1 flex items-center justify-center gap-1 py-2.5 bg-green-600 text-white rounded-xl text-sm font-medium"
                 >
                   <Download size={16} /> 导出长图

@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
  * 右下角悬浮一键到底/回顶按钮
  * @param {string} containerId - 滚动容器 ID，默认滚动 window
  */
-export default function FloatingScrollButton({ containerId }) {
+export default function FloatingScrollButton({ containerId, bottom = 'calc(76px + var(--sab))' }) {
   const [atBottom, setAtBottom] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -57,8 +57,8 @@ export default function FloatingScrollButton({ containerId }) {
   return (
     <button
       onClick={handleClick}
-      className="fixed right-4 bottom-20 z-40 w-10 h-10 rounded-full border shadow-lg flex items-center justify-center active:opacity-80 transition-colors"
-      style={{ backgroundColor: '#ffffff', borderColor: '#e5e7eb', color: '#6b7280' }}
+      className="fixed right-4 z-30 w-10 h-10 rounded-full border shadow-lg flex items-center justify-center active:opacity-80 transition-colors"
+      style={{ bottom, backgroundColor: '#ffffff', borderColor: '#e5e7eb', color: '#6b7280' }}
       aria-label={atBottom ? '回到顶部' : '滚动到底部'}
     >
       {atBottom ? <ChevronUp size={20} /> : <ChevronDown size={20} />}

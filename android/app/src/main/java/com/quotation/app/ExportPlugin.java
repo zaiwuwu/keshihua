@@ -1,12 +1,10 @@
 package com.quotation.app;
 
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.pdf.PdfDocument;
-import android.os.Environment;
-import android.view.View;
-import android.webkit.WebView;
+import android.net.Uri;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -14,111 +12,73 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
-import java.io.FileOutputStream;
 
+/**
+ * 报价单原生分享。
+ * 图片由前端渲染后写入应用缓存目录，这里只负责把文件交给微信。
+ */
 @CapacitorPlugin(name = "ExportNative")
 public class ExportPlugin extends Plugin {
 
+    private static final String WECHAT_PKG = "com.tencent.mm";
+    // 微信「发送给朋友」入口
+    private static final String WECHAT_SHARE_IMG_UI = "com.tencent.mm.ui.tools.ShareImgUI";
+
+    /**
+     * 直接拉起微信「发送给朋友」并带上图片。
+     * 参数 uri：Filesystem.writeFile 返回的 file:// 地址（位于 cache 目录）。
+     * 未安装微信时 reject("WECHAT_NOT_INSTALLED")，前端退回系统分享面板。
+     */
     @PluginMethod
-    public void exportImage(PluginCall call) {
-        try {
-            String filename = call.getString("filename", "quotation.png");
-            float scale = call.getFloat("scale", 2.0f);
-
-            WebView webView = getBridge().getWebView();
-            int w = webView.getWidth();
-            int h = webView.getHeight();
-
-            // Canvas 绘制到 Bitmap
-            Bitmap bitmap = Bitmap.createBitmap((int)(w * scale), (int)(h * scale), Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bitmap);
-            canvas.scale(scale, scale);
-            webView.draw(canvas);
-
-            // 保存 PNG
-            File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
-            File file = new File(dir, filename);
-            file.getParentFile().mkdirs();
-            FileOutputStream out = new FileOutputStream(file);
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-            out.close();
-            bitmap.recycle();
-
-            // 分享
-            shareFile(file, "image/png");
-            call.resolve(new JSObject().put("path", file.getAbsolutePath()));
-        } catch (Exception e) {
-            call.reject("导出失败: " + e.getMessage(), e);
+    public void shareToWeChat(PluginCall call) {
+        String raw = call.getString("uri");
+        if (raw == null || raw.isEmpty()) {
+            call.reject("缺少图片地址");
+            return;
         }
-    }
-
-    @PluginMethod
-    public void exportPDF(PluginCall call) {
         try {
-            String filename = call.getString("filename", "quotation.pdf");
-            float scale = call.getFloat("scale", 2.0f);
-
-            WebView webView = getBridge().getWebView();
-            int w = webView.getWidth();
-            int h = webView.getHeight();
-
-            // Canvas → Bitmap
-            Bitmap bitmap = Bitmap.createBitmap((int)(w * scale), (int)(h * scale), Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bitmap);
-            canvas.scale(scale, scale);
-            webView.draw(canvas);
-
-            // Android 原生 PdfDocument
-            PdfDocument pdf = new PdfDocument();
-            int pageW = bitmap.getWidth();
-            int pageH = bitmap.getHeight();
-
-            // A4 比例分页
-            float a4Ratio = 297f / 210f;
-            int sliceH = (int)(pageW * a4Ratio);
-            int y = 0;
-
-            while (y < pageH) {
-                int hh = Math.min(sliceH, pageH - y);
-                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(pageW, hh, 1).create();
-                PdfDocument.Page page = pdf.startPage(info);
-                page.getCanvas().drawBitmap(bitmap, 0, y, null);
-                pdf.finishPage(page);
-                y += sliceH;
+            String path = Uri.parse(raw).getPath();
+            File file = new File(path != null ? path : raw);
+            if (!file.exists()) {
+                call.reject("图片文件不存在");
+                return;
             }
+            Uri contentUri = FileProvider.getUriForFile(
+                getContext(), getContext().getPackageName() + ".fileprovider", file);
 
-            // 保存 PDF
-            File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
-            File file = new File(dir, filename);
-            file.getParentFile().mkdirs();
-            FileOutputStream out = new FileOutputStream(file);
-            pdf.writeTo(out);
-            pdf.close();
-            out.close();
-            bitmap.recycle();
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("image/png");
+            intent.putExtra(Intent.EXTRA_STREAM, contentUri);
+            intent.setClipData(ClipData.newRawUri("报价单", contentUri));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            // 分享
-            shareFile(file, "application/pdf");
-            call.resolve(new JSObject().put("path", file.getAbsolutePath()));
+            // 1) 直达「发送给朋友」
+            intent.setComponent(new ComponentName(WECHAT_PKG, WECHAT_SHARE_IMG_UI));
+            if (tryStart(intent)) { call.resolve(ok("friend")); return; }
+
+            // 2) 微信改了入口类名：限定微信包，由微信自己选择入口
+            intent.setComponent(null);
+            intent.setPackage(WECHAT_PKG);
+            if (tryStart(intent)) { call.resolve(ok("package")); return; }
+
+            call.reject("未安装微信", "WECHAT_NOT_INSTALLED");
         } catch (Exception e) {
-            call.reject("导出失败: " + e.getMessage(), e);
+            call.reject("分享失败: " + e.getMessage(), e);
         }
     }
 
-    private void shareFile(File file, String mimeType) {
+    private boolean tryStart(Intent intent) {
         try {
-            android.net.Uri uri = FileProvider.getUriForFile(
-                getContext(),
-                getContext().getPackageName() + ".fileprovider",
-                file
-            );
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType(mimeType);
-            intent.putExtra(Intent.EXTRA_STREAM, uri);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getContext().startActivity(Intent.createChooser(intent, "分享报价单"));
-        } catch (Exception e) {
-            e.printStackTrace();
+            getActivity().startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
         }
+    }
+
+    private JSObject ok(String via) {
+        JSObject r = new JSObject();
+        r.put("via", via);
+        return r;
     }
 }

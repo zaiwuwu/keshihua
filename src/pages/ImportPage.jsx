@@ -69,19 +69,19 @@ export default function ImportPage() {
       </div>
 
       {/* 导入模式 */}
-      <div className="grid grid-cols-2 gap-2 mb-2">
+      <div className="grid grid-cols-2 gap-1 mb-2 p-1 bg-white rounded-full">
         <button
           onClick={() => { setModeChoice('add'); setResult(null); }}
-          className={`py-2.5 rounded-xl text-sm font-medium border transition ${
-            mode === 'add' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'
+          className={`h-11 rounded-full text-sm font-medium transition ${
+            mode === 'add' ? 'bg-blue-600 text-white' : 'text-gray-600'
           }`}
         >
           新增产品
         </button>
         <button
           onClick={() => { setModeChoice('update'); setResult(null); }}
-          className={`py-2.5 rounded-xl text-sm font-medium border transition ${
-            mode === 'update' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'
+          className={`h-11 rounded-full text-sm font-medium transition ${
+            mode === 'update' ? 'bg-blue-600 text-white' : 'text-gray-600'
           }`}
         >
           更新价格/箱规
@@ -94,7 +94,7 @@ export default function ImportPage() {
       </p>
 
       {result ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="card p-4">
           <div className="flex items-center gap-2 mb-3">
             <CheckCircle2 size={20} className="text-green-600" />
             <h2 className="font-bold text-sm">更新完成</h2>
@@ -154,7 +154,7 @@ export default function ImportPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto mb-4 rounded-xl border border-gray-200">
+          <div className="overflow-x-auto mb-4 card">
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-gray-50">

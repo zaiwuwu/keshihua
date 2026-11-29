@@ -80,7 +80,7 @@ export default function Layout() {
   }, [currentIndex, hideTab, navigate]);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-[100dvh]" style={{ backgroundColor: "var(--page-bg)" }}>
       {/* ===== 桌面端侧边栏 (lg+) ===== */}
       <nav className="hidden lg:flex lg:flex-col lg:w-56 lg:bg-white lg:border-r lg:border-gray-200 lg:flex-shrink-0">
         <div className="p-5 border-b border-gray-100">
@@ -111,7 +111,7 @@ export default function Layout() {
       {/* ===== 主内容区 ===== */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* 状态栏安全区（移动端） */}
-        <div className="lg:hidden flex-shrink-0" style={{ height: 'var(--sat)', backgroundColor: '#2563eb' }} />
+        <div className="lg:hidden flex-shrink-0" style={{ height: 'var(--sat)', backgroundColor: 'var(--page-bg)' }} />
 
         <div
           id="main-scroll"
@@ -119,30 +119,26 @@ export default function Layout() {
           style={{
             overscrollBehavior: 'none',
             WebkitOverflowScrolling: 'touch',
-            paddingBottom: 'calc(60px + var(--sab))',
+            paddingBottom: hideTab ? 'var(--sab)' : 'calc(60px + var(--sab))',
           }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
           <div className="max-w-5xl mx-auto">
             <Outlet />
+            {/* 内部人员标识：跟随内容流，不再浮在底部按钮上 */}
+            {!hideTab && (
+              <p className="text-center text-[10px] tracking-wider py-3 select-none" style={{ color: '#cbd5e1' }}>
+                仅供天津市九顺科技有限公司内部人员使用
+              </p>
+            )}
           </div>
-        </div>
-
-        {/* 内部人员标识 — 始终显示 */}
-        <div
-          className="fixed bottom-1 left-0 right-0 text-center pointer-events-none select-none z-40"
-          style={{ paddingBottom: hideTab ? 'calc(4px + var(--sab, 0px))' : 'calc(64px + var(--sab, 0px))' }}
-        >
-          <span className="text-[10px] tracking-wider opacity-40" style={{ color: '#9ca3af' }}>
-            仅供天津市九顺科技有限公司内部人员使用
-          </span>
         </div>
 
         {/* ===== 移动端底部导航 (lg以下) ===== */}
         {!hideTab && (
           <nav
-            className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t flex items-center z-50"
+            className="lg:hidden fixed bottom-0 left-0 right-0 border-t flex items-stretch z-50"
             style={{
               borderColor: '#e5e7eb',
               backgroundColor: '#ffffff',
@@ -153,17 +149,19 @@ export default function Layout() {
               <NavLink
                 key={to}
                 to={to}
-                className={({ isActive }) =>
-                  `flex-1 flex flex-col items-center py-2 text-xs gap-1 transition-colors ${
-                    isActive ? 'text-blue-600' : 'text-gray-500'
-                  }`
-                }
+                className="relative flex-1 flex flex-col items-center justify-center h-[60px] text-[11px] gap-0.5 active:bg-gray-50"
                 style={({ isActive }) => ({
-                  color: isActive ? '#2563eb' : '#6b7280',
+                  color: isActive ? '#3fa574' : '#94a3b8',
+                  fontWeight: isActive ? 600 : 400,
                 })}
               >
-                <Icon size={20} />
-                <span>{label}</span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <span className="absolute top-0 w-8 h-[3px] rounded-b-full" style={{ backgroundColor: '#3fa574' }} />}
+                    <Icon size={22} strokeWidth={isActive ? 2.4 : 1.8} />
+                    <span>{label}</span>
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>

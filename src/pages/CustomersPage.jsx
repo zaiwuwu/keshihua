@@ -8,7 +8,7 @@ import { quotationsOfCustomer, customerQuoteStats } from '../utils/quotationReco
 
 const LEVEL_COLORS = {
   'VIP大客户': '#dc2626',
-  '长期老客户': '#2563eb',
+  '长期老客户': '#3fa574',
   '新客户': '#16a34a',
   '散客': '#64748b',
 };
@@ -159,7 +159,7 @@ export default function CustomersPage() {
         <span className="text-xs text-gray-400 ml-auto">共 {customers.length} 个客户</span>
         <button
           onClick={openAdd}
-          className="flex items-center gap-1 px-3 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium"
+          className="flex items-center gap-1 h-10 px-4 bg-blue-600 text-white rounded-full text-sm font-semibold"
         >
           <Plus size={16} /> 新建客户
         </button>
@@ -172,7 +172,7 @@ export default function CustomersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="搜索客户名称 / 联系人 / 电话..."
-          className="w-full pl-9 pr-4 py-2.5 bg-gray-100 rounded-xl text-sm outline-none"
+          className="w-full h-12 pl-10 pr-4 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400"
         />
       </div>
 
@@ -194,7 +194,7 @@ export default function CustomersPage() {
               <div
                 key={c.id}
                 onClick={() => setViewingId(c.id)}
-                className="bg-white rounded-xl border border-gray-200 p-3 cursor-pointer active:bg-gray-50"
+                className="card p-4 cursor-pointer active:scale-[0.99] transition"
               >
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0">
@@ -265,7 +265,7 @@ export default function CustomersPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <div className="bg-white rounded-xl border border-gray-200 p-3 text-sm">
+              <div className="card p-4 text-sm">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-base">{viewing.customerName}</span>
                   <LevelTag level={viewing.level} />
@@ -300,7 +300,7 @@ export default function CustomersPage() {
 
               <button
                 onClick={() => quoteForCustomer(viewing)}
-                className="w-full flex items-center justify-center gap-1.5 py-3 bg-blue-600 text-white rounded-xl text-sm font-medium"
+                className="btn-primary w-full"
               >
                 <FilePlus size={16} /> 为该客户新建报价
               </button>
@@ -308,7 +308,7 @@ export default function CustomersPage() {
               <div>
                 <h3 className="text-xs text-gray-500 mb-2">历史报价单（点击查看明细）</h3>
                 {viewingQuotes.length === 0 ? (
-                  <div className="text-center py-8 bg-white rounded-xl border border-gray-100">
+                  <div className="text-center py-8 card">
                     <FileText size={36} className="text-gray-200 mx-auto mb-2" />
                     <p className="text-xs text-gray-400">该客户还没有报价单</p>
                   </div>
@@ -342,7 +342,7 @@ export default function CustomersPage() {
                   value={form.customerName}
                   onChange={(e) => { setForm((f) => ({ ...f, customerName: e.target.value })); setError(''); }}
                   placeholder="请输入客户名称"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="field"
                 />
                 {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
               </div>
@@ -355,7 +355,7 @@ export default function CustomersPage() {
                     value={form.contactPerson}
                     onChange={(e) => setForm((f) => ({ ...f, contactPerson: e.target.value }))}
                     placeholder="联系人"
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                    className="field"
                   />
                 </div>
                 <div>
@@ -365,7 +365,7 @@ export default function CustomersPage() {
                     value={form.customerPhone}
                     onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value }))}
                     placeholder="电话"
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                    className="field"
                   />
                 </div>
               </div>
@@ -377,7 +377,7 @@ export default function CustomersPage() {
                   value={form.address}
                   onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
                   placeholder="收货地址"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="field"
                 />
               </div>
 
@@ -407,7 +407,7 @@ export default function CustomersPage() {
                   value={form.paymentTerms}
                   onChange={(e) => setForm((f) => ({ ...f, paymentTerms: e.target.value }))}
                   placeholder="如：款到发货 / 月结30天"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  className="field"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export default function CustomersPage() {
                   onChange={(e) => setForm((f) => ({ ...f, remarks: e.target.value }))}
                   placeholder="客户偏好、结算习惯等"
                   rows={2}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+                  className="field resize-none" style={{ height: 'auto', padding: '10px 14px' }}
                 />
               </div>
             </div>
@@ -426,7 +426,7 @@ export default function CustomersPage() {
             <div className="p-4 border-t border-gray-100 flex-shrink-0">
               <button
                 onClick={handleSave}
-                className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium"
+                className="btn-primary w-full"
               >
                 保存
               </button>

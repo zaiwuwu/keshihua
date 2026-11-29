@@ -18,7 +18,7 @@ function NumInput({ value, onChange, placeholder, style }) {
       value={toInput(value)}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder || '—'}
-      className="w-full px-2 py-1.5 border border-gray-200 rounded-md text-xs text-right"
+      className="w-full min-w-0 h-9 px-2 rounded-lg text-sm text-right outline-none border-2 border-transparent focus:border-blue-400 bg-[#f4f6f5]"
       style={style}
     />
   );
@@ -117,25 +117,25 @@ export default function FreightSettingsPage() {
         <button
           onClick={handleSave}
           className="ml-auto flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-white"
-          style={{ backgroundColor: saved ? '#16a34a' : '#2563eb' }}
+          style={{ backgroundColor: saved ? '#16a34a' : '#3fa574' }}
         >
           <Save size={15} /> {saved ? '已保存' : '保存'}
         </button>
       </div>
 
       {/* ===== 快递运价（中通） ===== */}
-      <div className="bg-white rounded-xl border border-gray-200 p-3 mb-4">
+      <div className="card p-3 mb-4">
         <div className="flex items-center gap-2 mb-1">
           <Zap size={15} className="text-orange-500" />
           <span className="text-sm font-medium">快递运价（中通）</span>
         </div>
         <p className="text-[10px] text-gray-400 mb-3">
-          来源：{draft.express.source} · 计费重量 = max(实重, 抛重)，抛重 = 体积(cm³)÷泡货系数
+          来源：{draft.express.source} · 单箱计费重 = 体积(cm³)÷泡货系数（无箱规尺寸时用实重），运费 = 单箱运费 × 箱数
         </p>
 
         {/* 非偏远地区统一设置 */}
         <div className="text-xs text-gray-500 mb-1.5">非偏远地区统一设置</div>
-        <div className="grid grid-cols-3 gap-2 mb-2">
+        <div className="grid grid-cols-2 gap-2 mb-2">
           <div>
             <label className="block text-[10px] text-gray-400 mb-0.5">泡货系数</label>
             <NumInput value={draft.express.volumeDivisor} onChange={(v) => setExpressGlobal('volumeDivisor', v)} placeholder="10000" />
@@ -145,16 +145,15 @@ export default function FreightSettingsPage() {
             <NumInput value={draft.express.firstWeight} onChange={(v) => setExpressGlobal('firstWeight', v)} placeholder="3" />
           </div>
           <div>
-            <label className="block text-[10px] text-gray-400 mb-0.5">加收(元/票)</label>
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] text-gray-400 flex-shrink-0">京</span>
-              <NumInput value={draft.express.surcharges?.北京} onChange={(v) => setSurcharge('北京', v)} />
-              <span className="text-[10px] text-gray-400 flex-shrink-0">沪</span>
-              <NumInput value={draft.express.surcharges?.上海} onChange={(v) => setSurcharge('上海', v)} />
-            </div>
+            <label className="block text-[10px] text-gray-400 mb-0.5">北京加收(元/票)</label>
+            <NumInput value={draft.express.surcharges?.北京} onChange={(v) => setSurcharge('北京', v)} />
+          </div>
+          <div>
+            <label className="block text-[10px] text-gray-400 mb-0.5">上海加收(元/票)</label>
+            <NumInput value={draft.express.surcharges?.上海} onChange={(v) => setSurcharge('上海', v)} />
           </div>
         </div>
-        <div className="grid grid-cols-6 gap-1 mb-3">
+        <div className="grid grid-cols-3 gap-2 mb-3">
           {(draft.express.bands || []).map((b, i) => (
             <div key={i}>
               <label className="block text-[10px] text-gray-400 mb-0.5 text-center">{BAND_LABELS[i] || i + 1}</label>
@@ -219,7 +218,7 @@ export default function FreightSettingsPage() {
       </div>
 
       {/* ===== 安能零担运价 ===== */}
-      <div className="bg-white rounded-xl border border-gray-200 p-3 mb-4">
+      <div className="card p-3 mb-4">
         <div className="flex items-center gap-2 mb-1">
           <Truck size={15} className="text-blue-600" />
           <span className="text-sm font-medium">安能零担运价（按方）</span>
@@ -275,8 +274,7 @@ export default function FreightSettingsPage() {
 
       <button
         onClick={handleReset}
-        className="w-full py-2.5 rounded-lg text-sm font-medium border flex items-center justify-center gap-1"
-        style={{ borderColor: '#e5e7eb', color: '#6b7280' }}
+        className="w-full h-12 rounded-full text-sm font-semibold bg-blue-50 text-blue-700 flex items-center justify-center gap-1"
       >
         <RotateCcw size={14} /> 恢复默认运价
       </button>

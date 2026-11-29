@@ -107,7 +107,7 @@ export default function VolumePage() {
           <input
             type="text" value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索产品名称或分类..."
-            className="w-full pl-9 pr-4 py-2.5 bg-gray-100 rounded-xl text-sm outline-none"
+            className="w-full h-12 pl-10 pr-4 bg-white rounded-2xl text-base outline-none border-2 border-transparent focus:border-blue-400"
           />
         </div>
         <div className="max-h-64 overflow-y-auto space-y-1">
@@ -153,7 +153,7 @@ export default function VolumePage() {
             {load.items.map((it) => (
               <div
                 key={it.id}
-                className={`bg-white rounded-xl border p-3 ${it.hasDim ? 'border-gray-200' : 'border-orange-200 bg-orange-50'}`}
+                className={`rounded-2xl p-3 ${it.hasDim ? 'bg-white' : 'bg-orange-50'}`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex-1 min-w-0">
@@ -178,7 +178,7 @@ export default function VolumePage() {
                       type="number" min="0" inputMode="numeric"
                       value={boxQuantities[it.id] || ''}
                       onChange={(e) => updateBoxQty(it.id, e.target.value)}
-                      className="w-20 px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-center"
+                      className="w-20 h-10 px-2 rounded-full text-base font-semibold text-center outline-none border-2 border-transparent focus:border-blue-400" style={{ backgroundColor: '#f4f6f5' }}
                     />
                   </div>
                   {it.boxes > 0 && (
@@ -194,11 +194,11 @@ export default function VolumePage() {
 
           {activeItems.length > 0 && (
             <div className="grid grid-cols-4 gap-2 mt-3 text-center">
-              <div className="bg-gray-50 rounded-lg p-2">
+              <div className="rounded-2xl p-2.5 bg-[#f4f6f5]">
                 <div className="text-[10px] text-gray-400">总箱数</div>
                 <div className="text-base font-bold text-gray-700">{load.boxes}</div>
               </div>
-              <div className="bg-gray-50 rounded-lg p-2">
+              <div className="rounded-2xl p-2.5 bg-[#f4f6f5]">
                 <div className="text-[10px] text-gray-400">总套数</div>
                 <div className="text-base font-bold text-gray-700">{load.sets.toLocaleString()}</div>
               </div>
@@ -206,7 +206,7 @@ export default function VolumePage() {
                 <div className="text-[10px] text-gray-400">总方数</div>
                 <div className="text-base font-bold text-blue-600">{round3(load.volume)}</div>
               </div>
-              <div className="bg-gray-50 rounded-lg p-2">
+              <div className="rounded-2xl p-2.5 bg-[#f4f6f5]">
                 <div className="text-[10px] text-gray-400">总重量kg</div>
                 <div className="text-base font-bold text-gray-700">{round2(load.weight)}</div>
               </div>
@@ -223,12 +223,12 @@ export default function VolumePage() {
         <h2 className="text-sm font-medium mb-2 text-gray-500 flex items-center gap-1">
           <MapPin size={14} /> 专线物流运费（按方）
         </h2>
-        <div className="bg-white rounded-xl border border-gray-200 p-3 space-y-3">
+        <div className="card p-3 space-y-3">
           <div className="grid grid-cols-3 gap-2">
             <select
               value={province}
               onChange={(e) => { setProvince(e.target.value); setCity(''); setDistrict(''); }}
-              className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white"
+              className="field" style={{ padding: '0 8px' }}
             >
               <option value="">省份</option>
               {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -237,7 +237,7 @@ export default function VolumePage() {
               value={city}
               onChange={(e) => { setCity(e.target.value); setDistrict(''); }}
               disabled={!province}
-              className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white disabled:bg-gray-50"
+              className="field disabled:opacity-50" style={{ padding: '0 8px' }}
             >
               <option value="">城市</option>
               {cityList.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
@@ -246,7 +246,7 @@ export default function VolumePage() {
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
               disabled={!city}
-              className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm bg-white disabled:bg-gray-50"
+              className="field disabled:opacity-50" style={{ padding: '0 8px' }}
             >
               <option value="">区县</option>
               {districtList.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -268,13 +268,13 @@ export default function VolumePage() {
             {[['delivery', '送货上门', delivery], ['pickup', '不送货（物流园自提）', pickup]].map(([mode, label, r]) => (
               <div
                 key={mode}
-                className={`rounded-xl border p-3 flex flex-col ${
-                  cheaper === mode ? 'border-green-400 bg-green-50' : 'border-gray-200'
+                className={`rounded-2xl border-2 p-3 flex flex-col ${
+                  cheaper === mode ? 'border-blue-500 bg-blue-50' : 'border-transparent bg-[#f6f8f7]'
                 }`}
               >
                 <div className="flex items-center gap-1 mb-1">
                   <span className="text-xs font-medium">{label}</span>
-                  {cheaper === mode && <span className="text-[10px] text-green-700 bg-green-100 px-1 rounded">更省</span>}
+                  {cheaper === mode && <span className="text-[10px] text-white bg-blue-500 px-2 py-0.5 rounded-full">更省</span>}
                 </div>
                 {r.available ? (
                   <>
@@ -289,8 +289,8 @@ export default function VolumePage() {
                   type="number" min="0" step="1" inputMode="decimal"
                   value={manualRates[mode]}
                   onChange={(e) => setManualRates((m) => ({ ...m, [mode]: sanitize(e.target.value) }))}
-                  placeholder="手动运价 元/方"
-                  className="mt-2 w-full px-2 py-1 border border-gray-200 rounded-lg text-xs bg-white"
+                  placeholder="手填 元/方"
+                  className="mt-2 w-full h-9 px-3 rounded-full text-sm bg-white outline-none border-2 border-transparent focus:border-blue-400"
                 />
               </div>
             ))}
@@ -304,7 +304,7 @@ export default function VolumePage() {
 
       {/* 4. 车型推荐 */}
       {billableVolume > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 p-4 mb-4">
+        <div className="card p-4 mb-4">
           <TruckRecommendation volume={billableVolume} weight={billableWeight} boxes={truckBoxes} />
         </div>
       )}

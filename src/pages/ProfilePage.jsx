@@ -34,7 +34,7 @@ function TextInput({ value, onChange, placeholder, label }) {
 function SectionHeader({ icon: Icon, title, color }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      <Icon size={16} style={{ color: color || '#2563eb' }} />
+      <Icon size={16} style={{ color: color || '#3fa574' }} />
       <span className="text-sm font-medium" style={{ color: '#1e293b' }}>{title}</span>
     </div>
   );
@@ -59,7 +59,7 @@ function MenuRow({ icon: Icon, label, sub, onClick, color, danger }) {
 function StatCard({ icon: Icon, label, value, unit, color }) {
   return (
     <div className="flex-1 rounded-xl p-3 text-center" style={{ backgroundColor: '#f8fafc' }}>
-      <Icon size={18} style={{ color: color || '#2563eb', margin: '0 auto 4px' }} />
+      <Icon size={18} style={{ color: color || '#3fa574', margin: '0 auto 4px' }} />
       <div className="text-lg font-bold" style={{ color: '#1e293b' }}>{value}</div>
       <div className="text-xs" style={{ color: '#9ca3af' }}>{unit || label}</div>
     </div>
@@ -156,17 +156,17 @@ export default function ProfilePage() {
 
 
       {/* ===== 模块2: 业务数据统计 ===== */}
-      <div className="rounded-xl border p-4 mb-4" style={{ backgroundColor: '#ffffff', borderColor: '#e5e7eb' }}>
+      <div className="card p-4 mb-3">
         <SectionHeader icon={FileBarChart} title="数据统计" color="#16a34a" />
         <div className="flex gap-2">
-          <StatCard icon={Package} label="产品总数" value={productCount} unit="个" color="#2563eb" />
+          <StatCard icon={Package} label="产品总数" value={productCount} unit="个" color="#3fa574" />
           <StatCard icon={FileText} label="报价单" value={quotationCount} unit="份" color="#16a34a" />
           <StatCard icon={Calculator} label="累计金额" value={`¥${(totalAmount / 10000).toFixed(1)}`} unit="万元" color="#f97316" />
         </div>
         <div className="flex gap-2 mt-2">
           <div className="flex-1 rounded-lg p-2 text-center" style={{ backgroundColor: '#f8fafc' }}>
             <div className="text-xs" style={{ color: '#9ca3af' }}>当前料价</div>
-            <div className="text-sm font-bold" style={{ color: '#2563eb' }}>
+            <div className="text-sm font-bold" style={{ color: '#3fa574' }}>
               {currentPrice ? `¥${currentPrice.pricePerGram}/克` : '未设置'}
             </div>
           </div>
@@ -180,11 +180,11 @@ export default function ProfilePage() {
       </div>
 
       {/* ===== 模块3: 常用功能 ===== */}
-      <div className="rounded-xl border p-4 mb-4" style={{ backgroundColor: '#ffffff', borderColor: '#e5e7eb' }}>
+      <div className="card p-4 mb-3">
         <SectionHeader icon={Settings2} title="常用功能" color="#f97316" />
         <div className="grid grid-cols-3 gap-2">
           {[
-            { icon: FileText, label: '新建报价', color: '#2563eb', action: () => navigate('/quotation/new') },
+            { icon: FileText, label: '新建报价', color: '#3fa574', action: () => navigate('/quotation/new') },
             { icon: Upload, label: '导入Excel', color: '#16a34a', action: () => navigate('/products/import') },
             { icon: History, label: '报价记录', color: '#64748b', action: () => navigate('/records') },
             { icon: FileText, label: '消息待办', color: '#f97316', action: () => navigate('/messages') },
@@ -205,29 +205,29 @@ export default function ProfilePage() {
       </div>
 
       {/* ===== 模块4: 业务设置 ===== */}
-      <div className="rounded-xl border p-4 mb-4" style={{ backgroundColor: '#ffffff', borderColor: '#e5e7eb' }}>
+      <div className="card p-4 mb-3">
         <SectionHeader icon={Settings2} title="业务设置" color="#64748b" />
 
         {/* 默认计价模式 */}
         <div className="flex items-center justify-between py-3 border-b border-gray-100">
-          <div>
+          <div className="min-w-0 pr-2">
             <div className="text-sm" style={{ color: '#374151' }}>默认计价模式</div>
             <div className="text-xs" style={{ color: '#9ca3af' }}>新建报价单时默认使用的计价方式</div>
           </div>
-          <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid #e5e7eb' }}>
+          <div className="flex rounded-full p-0.5 flex-shrink-0" style={{ backgroundColor: '#f4f6f5' }}>
             <button
               onClick={() => saveDefaultMode('default')}
-              className="px-3 py-1.5 text-xs font-medium transition-colors"
+              className="h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
               style={{
-                backgroundColor: defaultMode === 'default' ? '#2563eb' : '#ffffff',
+                backgroundColor: defaultMode === 'default' ? '#3fa574' : 'transparent',
                 color: defaultMode === 'default' ? '#ffffff' : '#6b7280',
               }}
             >Excel 原始</button>
             <button
               onClick={() => saveDefaultMode('custom')}
-              className="px-3 py-1.5 text-xs font-medium transition-colors"
+              className="h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
               style={{
-                backgroundColor: defaultMode === 'custom' ? '#f97316' : '#ffffff',
+                backgroundColor: defaultMode === 'custom' ? '#3fa574' : 'transparent',
                 color: defaultMode === 'custom' ? '#ffffff' : '#6b7280',
               }}
             >自定义核算</button>
@@ -258,7 +258,7 @@ export default function ProfilePage() {
           <div className="text-sm mb-2" style={{ color: '#374151' }}>制表人管理</div>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {preparers.map((p, i) => (
-              <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs" style={{ backgroundColor: '#eff6ff', color: '#2563eb' }}>
+              <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs" style={{ backgroundColor: '#eef8f3', color: '#3fa574' }}>
                 {p}
                 <button onClick={() => removePreparer(i)} className="hover:opacity-70" style={{ color: '#93c5fd' }}>×</button>
               </span>
@@ -273,7 +273,7 @@ export default function ProfilePage() {
               style={{ border: '1px solid #e5e7eb', color: '#1e293b' }}
               placeholder="制表人姓名"
             />
-            <button onClick={addPreparer} className="px-3 py-1.5 rounded-lg text-sm font-medium text-white" style={{ backgroundColor: '#2563eb' }}>添加</button>
+            <button onClick={addPreparer} className="px-3 py-1.5 rounded-lg text-sm font-medium text-white" style={{ backgroundColor: '#3fa574' }}>添加</button>
           </div>
         </div>
 
@@ -283,7 +283,7 @@ export default function ProfilePage() {
           label="运价设置"
           sub="安能零担 / 快递"
           onClick={() => navigate('/profile/freight')}
-          color="#2563eb"
+          color="#3fa574"
         />
 
         {/* 操作日志 */}
@@ -297,7 +297,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ===== 模块5: 数据与系统 ===== */}
-      <div className="rounded-xl border p-4 mb-4" style={{ backgroundColor: '#ffffff', borderColor: '#e5e7eb' }}>
+      <div className="card p-4 mb-3">
         <SectionHeader icon={HardDrive} title="数据与系统" color="#8b5cf6" />
 
         <MenuRow icon={Database} label="数据缓存清理" sub="清除全部产品、报价数据"

@@ -7,7 +7,7 @@ const FILL_OPTIONS = [0.75, 0.8, 0.85, 0.9, 0.95];
 
 function Bar({ label, ratio, text }) {
   const over = ratio > 1;
-  const color = over ? '#dc2626' : ratio > 0.9 ? '#f97316' : '#2563eb';
+  const color = over ? '#dc2626' : ratio > 0.9 ? '#f97316' : '#3fa574';
   return (
     <div>
       <div className="flex justify-between text-[11px] text-gray-500 mb-0.5">

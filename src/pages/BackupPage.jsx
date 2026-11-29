@@ -157,7 +157,7 @@ export default function BackupPage() {
       </div>
 
       {/* 当前数据 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-3">
+      <div className="card p-4 mb-3">
         <div className="flex items-center gap-2 mb-3">
           <HardDrive size={16} className="text-blue-600" />
           <span className="text-sm font-medium">当前本地数据</span>
@@ -165,7 +165,7 @@ export default function BackupPage() {
         </div>
         <div className="grid grid-cols-3 gap-2">
           {Object.entries(TABLE_LABELS).map(([key, label]) => (
-            <div key={key} className="bg-gray-50 rounded-lg p-2 text-center">
+            <div key={key} className="rounded-2xl p-2.5 bg-[#f4f6f5] text-center">
               <div className="text-base font-bold text-gray-700">{counts[key] ?? 0}</div>
               <div className="text-xs text-gray-400">{label}</div>
             </div>
@@ -188,7 +188,7 @@ export default function BackupPage() {
       )}
 
       {/* 导出 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-3">
+      <div className="card p-4 mb-3">
         <div className="text-sm font-medium mb-1">导出备份</div>
         <p className="text-xs text-gray-400 mb-3">
           把产品、报价单、客户、料价记录和设置打包成一个 JSON 文件，可存到微信收藏、网盘或电脑里。
@@ -197,7 +197,7 @@ export default function BackupPage() {
           onClick={handleExport}
           disabled={exporting || totalRecords === 0}
           className="w-full py-2.5 rounded-xl text-sm font-medium text-white disabled:bg-gray-300 flex items-center justify-center gap-2"
-          style={{ backgroundColor: exporting || totalRecords === 0 ? undefined : '#2563eb' }}
+          style={{ backgroundColor: exporting || totalRecords === 0 ? undefined : '#3fa574' }}
         >
           <Download size={16} />
           {exporting ? '导出中...' : '导出备份文件'}
@@ -205,7 +205,7 @@ export default function BackupPage() {
       </div>
 
       {/* 恢复 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-3">
+      <div className="card p-4 mb-3">
         <div className="text-sm font-medium mb-1">恢复备份</div>
         <p className="text-xs text-gray-400 mb-3">
           选择之前导出的备份文件，恢复到这台设备。会覆盖当前全部数据。
@@ -222,8 +222,7 @@ export default function BackupPage() {
         {!pending ? (
           <button
             onClick={() => fileRef.current?.click()}
-            className="w-full py-2.5 rounded-xl text-sm font-medium border flex items-center justify-center gap-2"
-            style={{ color: '#2563eb', borderColor: '#2563eb', backgroundColor: '#ffffff' }}
+            className="w-full h-12 rounded-full text-sm font-semibold bg-blue-50 text-blue-700 flex items-center justify-center gap-2"
           >
             <Upload size={16} /> 选择备份文件
           </button>
@@ -252,7 +251,7 @@ export default function BackupPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => setPending(null)}
-                className="flex-1 py-2.5 rounded-xl text-sm bg-gray-100 text-gray-600"
+                className="flex-1 h-12 rounded-full text-sm font-medium bg-gray-100 text-gray-600"
               >
                 取消
               </button>

@@ -26,8 +26,8 @@ export default function AutoNumberInput({
           {icon}{label}{unit && `（${unit}）`}
         </label>
         <span
-          className={`ml-auto text-[10px] px-1.5 py-0.5 rounded ${
-            isManual ? 'bg-orange-100 text-orange-600' : 'bg-green-100 text-green-700'
+          className={`ml-auto text-[10px] px-2 py-0.5 rounded-full ${
+            isManual ? 'bg-orange-100 text-orange-600' : 'bg-blue-50 text-blue-700'
           }`}
         >
           {isManual ? '已修改' : '自动'}
@@ -40,9 +40,8 @@ export default function AutoNumberInput({
           onChange={(e) => onChange(parseFloat(e.target.value) < 0 ? '' : e.target.value)}
           onFocus={(e) => e.target.select()}
           placeholder={isManual ? '输入数值' : '选产品填数量后自动计算'}
-          className={`w-full px-3 py-2 pr-9 border rounded-lg text-sm ${
-            isManual ? 'border-orange-300 bg-orange-50/40' : 'border-gray-200'
-          }`}
+          className="field"
+          style={{ paddingRight: 36, ...(isManual ? { borderColor: '#fdba74', backgroundColor: '#fff7ed' } : {}) }}
         />
         {isManual && (
           <button
