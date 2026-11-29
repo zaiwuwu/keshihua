@@ -124,30 +124,49 @@ test('纸箱尺寸解析：packLength 优先，boxSize 自动识别毫米 / 厘�
   assert.equal(parseBoxDims({}), null);
 });
 
-// 每箱：40g × 200套 = 8kg，尺寸 30×30×30cm（0.027方，抛重 2.7kg）
+// 每箱：40g × 200套 = 8kg 实重，尺寸 30×30×30cm → 单箱重 = 27000 ÷ 10000 = 2.7kg
 const box8kg = { id: 1, name: '测试盒', weightGrams: 40, spec: '200', packLength: 30, packWidth: 30, packHeight: 30 };
 
-test('快递按箱计费：5 箱 = 单箱运费 × 5，而不是按 40kg 总重算一票', () => {
+test('快递：有体积时只按 体积÷10000 计重，不看实重', () => {
+  const r = calcExpressFreight(8, 0.027, '江苏', zto);
+  assert.equal(r.billingWeight, 2.7);
+  assert.equal(r.amount, 4); // 2-3kg 档
+});
+
+test('快递：无体积时退回按实重', () => {
+  assert.equal(calcExpressFreight(10, 0, '江苏', zto).billingWeight, 10);
+});
+
+test('快递按箱计费：单箱重 = 体积÷10000，运费 = 单箱运费 × 箱数', () => {
   const load = calcOrderLoad([box8kg], { 1: 5 });
   const r = calcExpressFreightByBox(load, '江苏', zto);
-  const single = calcExpressFreight(8, 0.027, '江苏', zto).amount; // 3 + 8×0.7 = 8.6
-  assert.equal(single, 8.6);
-  assert.equal(r.amount, 43);
-  assert.notEqual(r.amount, calcExpressFreight(40, 0.135, '江苏', zto).amount);
+  assert.equal(r.lines[0].billingWeight, 2.7);
+  assert.equal(r.lines[0].perBoxAmount, 4);
+  assert.equal(r.amount, 20); // 4 × 5
+  assert.equal(r.billingWeight, 13.5); // 2.7 × 5
+});
+
+test('快递按箱计费：45×45×44.5cm 单箱 9.01kg × 5 箱', () => {
+  const big = { id: 4, name: '大箱', weightGrams: 10, spec: '100', packLength: 45, packWidth: 45, packHeight: 44.5 };
+  const load = calcOrderLoad([big], { 4: 5 });
+  const r = calcExpressFreightByBox(load, '江苏', zto);
+  const single = calcExpressFreight(0, 45 * 45 * 44.5 / 1000000, '江苏', zto);
+  assert.equal(single.billingWeight, 9.01);
+  assert.equal(r.amount, Math.round(single.amount * 5 * 100) / 100);
 });
 
 test('快递按箱计费：多个产品各自按单箱算再相加，北京每票加收', () => {
-  const small = { id: 2, name: '小盒', weightGrams: 10, spec: '100', packLength: 20, packWidth: 20, packHeight: 20 }; // 1kg 一箱
+  const small = { id: 2, name: '小盒', weightGrams: 10, spec: '100', packLength: 20, packWidth: 20, packHeight: 20 }; // 0.8kg 一箱
   const load = calcOrderLoad([box8kg, small], { 1: 2, 2: 3 });
   const r = calcExpressFreightByBox(load, '北京', zto);
-  // 8kg：3 + 8×1 + 0.8 = 11.8；1kg：档位 2 + 0.8 = 2.8
-  assert.equal(r.amount, 11.8 * 2 + 2.8 * 3);
+  // 2.7kg：档位 4 + 0.8 = 4.8；0.8kg：档位 2 + 0.8 = 2.8
+  assert.equal(r.amount, 4.8 * 2 + 2.8 * 3);
 });
 
-test('快递按箱计费：手改整单重量后按平均单箱 × 总箱数', () => {
+test('快递按箱计费：手改整单体积后按平均单箱 × 总箱数', () => {
   const load = calcOrderLoad([box8kg], { 1: 5 });
-  const r = calcExpressFreightByBox(load, '江苏', zto, { weight: '50', volume: null });
-  // 平均单箱 10kg：3 + 10×0.7 = 10，× 5 箱
+  const r = calcExpressFreightByBox(load, '江苏', zto, { weight: null, volume: '0.5' });
+  // 平均单箱 0.1方 = 10kg：3 + 10×0.7 = 10，× 5 箱
   assert.equal(r.amount, 50);
 });
 
@@ -155,6 +174,6 @@ test('快递按箱计费：缺克重和箱规的产品不计入并提示', () =>
   const unknown = { id: 3, name: '无数据盒', spec: '100' };
   const load = calcOrderLoad([box8kg, unknown], { 1: 1, 3: 2 });
   const r = calcExpressFreightByBox(load, '江苏', zto);
-  assert.equal(r.amount, 8.6);
+  assert.equal(r.amount, 4);
   assert.deepEqual(r.missing, ['无数据盒']);
 });

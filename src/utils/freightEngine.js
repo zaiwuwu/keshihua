@@ -8,7 +8,8 @@
  *   分档单价：方数 ≤ 1 → within1；方数 > 1 → oneTo2。
  *
  * 快递（中通，按计费重量）：
- *   计费重(kg) = max(实重, 抛重)，抛重 = 体积(cm³) ÷ 泡货系数（默认 10000，即 1方 = 100kg）
+ *   计费重(kg) = 抛重 = 体积(cm³) ÷ 泡货系数（默认 10000，即 长×宽×高(cm) ÷ 10000）
+ *   只按体积算重，不看产品实重；没有箱规尺寸时才退回用实重
  *   非偏远：≤5kg 按重量档位一口价；>5kg = 首重 + 计费重 × 续重（5.01-30kg / 30kg 以上续重不同）
  *   偏远（新疆/西藏/青海/海南）：≤1kg 首重一口价；>1kg = 首重 + (计费重-1) × 续重
  *   北京 / 上海 另按 surcharges 加收元/票
@@ -68,7 +69,7 @@ export function calcExpressFreight(weight, volume, province, express) {
 
   const divisor = toNum(express?.volumeDivisor) || 10000;
   const volWeight = (v * 1000000) / divisor; // 抛重 = 体积(cm³) ÷ 泡货系数
-  const billingWeight = Math.max(w, volWeight); // 计费重量 = max(实重, 抛重)
+  const billingWeight = volWeight > 0 ? volWeight : w; // 计费重量 = 抛重；无尺寸时退回实重
 
   let amount;
   let detail;
@@ -116,7 +117,7 @@ export function calcExpressFreight(weight, volume, province, express) {
 }
 
 /**
- * 快递按箱计费：每箱是一票，运费 = Σ 单箱运费 × 箱数（不是按整单总重算一票）。
+ * 快递按箱计费：单箱重 = 长×宽×高(cm) ÷ 10000，按单箱重查单箱运费，运费 = Σ 单箱运费 × 箱数。
  *
  * @param {Object} load      calcOrderLoad() 结果
  * @param {string} province  收货省份
